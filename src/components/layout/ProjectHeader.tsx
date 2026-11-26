@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { Star, ChevronDown, Users } from "lucide-react";
+import { useEffect, useState, useTransition } from "react";
+import { Star, ChevronDown, Users, MoreHorizontal, Trash2, Loader2 } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Modal } from "@/components/ui/Modal";
 import { Popover } from "@/components/ui/Popover";
@@ -13,7 +13,14 @@ import {
   PROJECT_STATUS_COLOR,
   type ProjectStatus,
 } from "@/lib/enums";
-import { toggleFavorite, updateProject, addMember, removeMember } from "@/actions/project";
+import {
+  toggleFavorite,
+  updateProject,
+  addMember,
+  removeMember,
+  deleteProject,
+  resumoExclusaoProjeto,
+} from "@/actions/project";
 
 const TABS = [
   { seg: "overview", label: "Visão geral" },
@@ -46,6 +53,7 @@ export function ProjectHeader({
   const [, start] = useTransition();
   const [name, setName] = useState(project.name);
   const [membersOpen, setMembersOpen] = useState(false);
+  const [excluirOpen, setExcluirOpen] = useState(false);
 
   const status = project.status as ProjectStatus;
 
@@ -141,6 +149,30 @@ export function ProjectHeader({
             <Users className="h-3.5 w-3.5" />
             Membros
           </button>
+          <Popover
+            width="w-44"
+            align="right"
+            trigger={({ toggle }) => (
+              <button onClick={toggle} className="btn-ghost px-1.5! py-1" title="Mais opções">
+                <MoreHorizontal className="h-4 w-4" />
+              </button>
+            )}
+          >
+            {({ close }) => (
+              <div className="py-1">
+                <button
+                  className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[12px] text-accent transition hover:bg-surface"
+                  onClick={() => {
+                    close();
+                    setExcluirOpen(true);
+                  }}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Excluir projeto
+                </button>
+              </div>
+            )}
+          </Popover>
         </div>
       </div>
 
@@ -171,7 +203,127 @@ export function ProjectHeader({
         projectId={project.id}
         members={members}
       />
+      <ExcluirProjetoModal
+        open={excluirOpen}
+        onClose={() => setExcluirOpen(false)}
+        projectId={project.id}
+        nome={project.name}
+      />
     </header>
+  );
+}
+
+type ResumoExclusao = Awaited<ReturnType<typeof resumoExclusaoProjeto>>;
+
+function ExcluirProjetoModal({
+  open,
+  onClose,
+  projectId,
+  nome,
+}: {
+  open: boolean;
+  onClose: () => void;
+  projectId: string;
+  nome: string;
+}) {
+  const router = useRouter();
+  const [resumo, setResumo] = useState<ResumoExclusao | null>(null);
+  const [digitado, setDigitado] = useState("");
+  const [erro, setErro] = useState<string | null>(null);
+  const [excluindo, iniciar] = useTransition();
+
+  useEffect(() => {
+    if (!open) return;
+    let vivo = true;
+    resumoExclusaoProjeto(projectId).then((r) => vivo && setResumo(r));
+    return () => {
+      vivo = false;
+    };
+  }, [open, projectId]);
+
+  function fechar() {
+    if (excluindo) return;
+    setResumo(null);
+    setDigitado("");
+    setErro(null);
+    onClose();
+  }
+
+  function excluir() {
+    setErro(null);
+    iniciar(async () => {
+      const r = await deleteProject(projectId, digitado);
+      if (!r.ok) return setErro(r.erro);
+      router.push("/home");
+      router.refresh();
+    });
+  }
+
+  const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+
+  return (
+    <Modal open={open} onClose={fechar} title="Excluir projeto">
+      <p className="text-[13px] leading-relaxed text-dim">
+        Isto apaga o projeto <b className="text-text">{nome}</b> para sempre. Não dá para desfazer.
+      </p>
+
+      {!resumo ? (
+        <p className="mt-4 flex items-center gap-2 text-[12px] text-muted">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Contando o que vai junto…
+        </p>
+      ) : !resumo.ok ? (
+        <p className="mt-4 text-[12px] text-warn">{resumo.erro}</p>
+      ) : (
+        <>
+          <ul className="mt-4 space-y-1.5 text-[12.5px] text-dim">
+            <li>
+              • {plural(resumo.tarefas, "tarefa", "tarefas")}
+              {resumo.subtarefas > 0 && ` e ${plural(resumo.subtarefas, "subtarefa", "subtarefas")}`}, com
+              comentários e histórico
+              {resumo.anexos > 0 && ` e ${plural(resumo.anexos, "anexo", "anexos")}`}
+            </li>
+            {resumo.relatorios > 0 && <li>• {plural(resumo.relatorios, "relatório", "relatórios")} de resultados</li>}
+            {resumo.instagram && <li>• a conexão com @{resumo.instagram}, com o Direct e os stories coletados</li>}
+            <li>• as seções, etiquetas e a lista de membros</li>
+          </ul>
+          {resumo.compartilhadas > 0 && (
+            <p className="mt-3 text-[12px] text-muted">
+              {resumo.compartilhadas === 1
+                ? "1 tarefa que também está em outro projeto continua lá."
+                : `${resumo.compartilhadas} tarefas que também estão em outros projetos continuam lá.`}
+            </p>
+          )}
+
+          <label className="mt-5 block">
+            <span className="mb-1.5 block text-xs font-medium text-dim">
+              Para confirmar, digite o nome do projeto: <b className="text-text">{nome}</b>
+            </span>
+            <input
+              className="field"
+              value={digitado}
+              onChange={(e) => setDigitado(e.target.value)}
+              autoComplete="off"
+              autoFocus
+            />
+          </label>
+          {erro && <p className="mt-2 text-xs text-warn">{erro}</p>}
+
+          <div className="mt-5 flex justify-end gap-2">
+            <button onClick={fechar} disabled={excluindo} className="btn-ghost">
+              Cancelar
+            </button>
+            <button
+              onClick={excluir}
+              disabled={excluindo || digitado.trim() !== nome.trim()}
+              className="btn-ghost text-warn"
+            >
+              {excluindo ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+              Excluir projeto
+            </button>
+          </div>
+        </>
+      )}
+    </Modal>
   );
 }
 

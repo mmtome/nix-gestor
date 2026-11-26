@@ -4,7 +4,9 @@ import { z } from "zod";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
-import { assertProjectAccess } from "@/lib/permissions";
+import { assertProjectAccess, ForbiddenError } from "@/lib/permissions";
+import { deleteFile } from "@/lib/storage";
+import type { SessionUser } from "@/lib/auth";
 import { initialOrders } from "@/lib/ordering";
 import { PROJECT_STATUSES, PROJECT_ROLES, PALETTE } from "@/lib/enums";
 import { refreshAll } from "@/lib/revalidate";
@@ -117,6 +119,103 @@ export async function archiveProject(projectId: string, archived: boolean) {
   await db.project.update({ where: { id: projectId }, data: { archived } });
   refreshAll();
   return { ok: true };
+}
+
+/* ------------------------------------------------------ excluir projeto */
+
+/** Apagar o projeto inteiro é só de ADMIN ou de quem é OWNER dele. */
+async function assertPodeExcluir(user: SessionUser, projectId: string) {
+  if (user.role === "ADMIN") return;
+  const membership = await db.projectMember.findUnique({
+    where: { projectId_userId: { projectId, userId: user.id } },
+    select: { role: true },
+  });
+  if (membership?.role !== "OWNER") {
+    throw new ForbiddenError("Só o dono do projeto (Owner) ou um administrador pode excluí-lo.");
+  }
+}
+
+/**
+ * Tarefas que só existem neste projeto (com as subtarefas, em qualquer
+ * profundidade). Tarefa que também mora em outro projeto não sai: perde só
+ * o vínculo com este.
+ */
+async function tarefasDoProjeto(projectId: string) {
+  const links = await db.taskProject.findMany({
+    where: { projectId },
+    select: { taskId: true, task: { select: { _count: { select: { projects: true } } } } },
+  });
+  const exclusivas = links.filter((l) => l.task._count.projects === 1).map((l) => l.taskId);
+  const todas = [...exclusivas];
+  for (let nivel = exclusivas; nivel.length; ) {
+    const filhas = await db.task.findMany({ where: { parentTaskId: { in: nivel } }, select: { id: true } });
+    nivel = filhas.map((f) => f.id);
+    todas.push(...nivel);
+  }
+  return { exclusivas, todas, compartilhadas: links.length - exclusivas.length };
+}
+
+/** O que a exclusão vai levar, para a confirmação mostrar antes. */
+export async function resumoExclusaoProjeto(projectId: string) {
+  const user = await requireUser();
+  try {
+    await assertPodeExcluir(user, projectId);
+  } catch (e) {
+    return { ok: false as const, erro: e instanceof Error ? e.message : "Sem permissão." };
+  }
+  const { exclusivas, todas, compartilhadas } = await tarefasDoProjeto(projectId);
+  const [relatorios, anexos, instagram] = await Promise.all([
+    db.relatorioMensal.count({ where: { projectId } }),
+    db.attachment.count({ where: { taskId: { in: todas } } }),
+    db.instagramAccount.findUnique({ where: { projectId }, select: { username: true, igUserId: true } }),
+  ]);
+  return {
+    ok: true as const,
+    tarefas: exclusivas.length,
+    subtarefas: todas.length - exclusivas.length,
+    compartilhadas,
+    relatorios,
+    anexos,
+    instagram: instagram?.igUserId ? instagram.username : null,
+  };
+}
+
+/**
+ * Exclui o projeto e tudo que é só dele: tarefas exclusivas (com subtarefas,
+ * comentários, anexos e histórico), seções, relatórios, conexão do Instagram,
+ * Direct e stories coletados. Pede o nome do projeto digitado como
+ * confirmação. Os arquivos dos anexos saem do armazenamento depois do banco.
+ */
+export async function deleteProject(projectId: string, confirmacao: string) {
+  const user = await requireUser();
+  try {
+    await assertPodeExcluir(user, projectId);
+  } catch (e) {
+    return { ok: false as const, erro: e instanceof Error ? e.message : "Sem permissão." };
+  }
+
+  const project = await db.project.findUnique({ where: { id: projectId }, select: { name: true } });
+  if (!project) return { ok: false as const, erro: "Projeto não encontrado." };
+  if (confirmacao.trim() !== project.name.trim()) {
+    return { ok: false as const, erro: "O nome digitado não confere com o do projeto." };
+  }
+
+  const { todas } = await tarefasDoProjeto(projectId);
+  const anexos = await db.attachment.findMany({
+    where: { taskId: { in: todas } },
+    select: { storageKey: true },
+  });
+
+  await db.$transaction([
+    db.notification.deleteMany({ where: { taskId: { in: todas } } }),
+    db.task.deleteMany({ where: { id: { in: todas } } }),
+    db.project.delete({ where: { id: projectId } }),
+  ]);
+  // Um arquivo que falhe ao apagar não desfaz a exclusão: fica só ocupando espaço.
+  await Promise.allSettled(anexos.map((a) => deleteFile(a.storageKey)));
+
+  refreshAll();
+  return { ok: true as const };
 }
 
 export async function addMember(projectId: string, email: string, role: string) {
