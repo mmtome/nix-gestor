@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 
 /* ============================================================================
-   Limpeza do SAC, de hora em hora pelo mesmo workflow dos stories
+   Limpeza do SAC, duas vezes por dia pelo mesmo workflow dos stories
    (.github/workflows/stories.yml): o log do webhook guarda só 30 dias.
    ========================================================================== */
 

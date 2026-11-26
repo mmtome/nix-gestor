@@ -2,9 +2,10 @@ import { NextResponse } from "next/server";
 import { coletarDirectTodos } from "@/lib/directApi";
 
 /* ============================================================================
-   Coleta do Direct, de hora em hora — mesma chamada e mesmo segredo da coleta
-   de stories (.github/workflows/stories.yml). A API só detalha as 20 últimas
-   mensagens de cada conversa; lendo a cada hora, nenhuma fica para trás.
+   Coleta do Direct, duas vezes por dia — mesma chamada e mesmo segredo da
+   coleta de stories (.github/workflows/stories.yml). A API só detalha as 20
+   últimas mensagens de cada conversa: só perde mensagens a conversa que
+   recebe mais de 20 entre duas passagens.
    ========================================================================== */
 
 export const maxDuration = 300;

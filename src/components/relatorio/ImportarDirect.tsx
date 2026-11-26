@@ -92,7 +92,7 @@ export function ImportarDirect({
         <div className="min-w-0 flex-1">
           <h2 className="text-[13px] font-semibold tracking-tight">Direct</h2>
           <p className="mt-0.5 text-[11.5px] text-muted">
-            Automático: com a conta conectada, o gestor lê o Direct de hora em hora e o relatório de
+            Automático: com a conta conectada, o gestor lê o Direct duas vezes por dia e o relatório de
             cada mês já sai com mensagens, conversas, tempo de resposta, assuntos, dúvidas e o
             comparativo com o ano anterior.
             {resumo && ` Há Direct de ${resumo.de} a ${resumo.ate}, atualizado em ${resumo.atualizado}.`}

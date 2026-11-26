@@ -1,12 +1,16 @@
-# Coleta os stories e o Direct das contas conectadas de hora em hora.
-# A Meta apaga os números de um story 24 h depois de publicado e só detalha as
-# 20 últimas mensagens de cada conversa; o cron da Vercel (plano Hobby) só roda
-# uma vez por dia. Ver src/app/api/cron/stories e src/app/api/cron/direct.
+# Coleta os stories e o Direct das contas conectadas duas vezes por dia, às
+# 11h50 e às 23h50 de Brasília (o cron do GitHub é em UTC).
+# A Meta apaga os números de um story 24 h depois de publicado: com 12 h entre
+# as passagens, todo story é visto ao menos uma vez já com 12 h ou mais. Do
+# Direct ela só detalha as 20 últimas mensagens de cada conversa. Não roda de
+# hora em hora porque cada passagem acorda o banco (Neon gratuito, com cota
+# mensal de uso), e o cron da Vercel só roda uma vez por dia.
+# Ver src/app/api/cron/stories e src/app/api/cron/direct.
 name: Coletar stories e Direct (e limpar o SAC)
 
 on:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "50 2,14 * * *"
   workflow_dispatch:
 
 jobs:

@@ -189,7 +189,7 @@ export async function importarDaApi(id: string) {
     preenchidos.extras = { ...comoExtras(alvo.extras), ...r.dados.extras };
   }
 
-  // Stories: a API não guarda os passados, mas a coleta de hora em hora sim.
+  // Stories: a API não guarda os passados, mas a coleta automática sim.
   const stories = await storiesDoMes(alvo.projectId, alvo.ano, alvo.mes);
   if (stories.length) {
     preenchidos.stories = stories.length;
@@ -211,18 +211,18 @@ export async function importarDaApi(id: string) {
         r.avisos.push(
           direct.completo
             ? `Direct: ${direct.recebidas} mensagens recebidas no mês, coletadas pela API.`
-            : `Direct: mês anterior ao início da coleta de hora em hora — vêm as 20 últimas mensagens de cada conversa${
-                c.historico === "lido" ? "" : " (o histórico ainda está sendo lido, a cada hora entra mais)"
+            : `Direct: mês anterior ao início da coleta automática — vêm as 20 últimas mensagens de cada conversa${
+                c.historico === "lido" ? "" : " (o histórico ainda está sendo lido, a cada coleta entra mais)"
               }.`,
         );
       } else {
         r.avisos.push(
           c.historico === "lido"
             ? "Direct: nenhuma mensagem neste mês."
-            : "Direct: o histórico ainda está sendo lido; a coleta de hora em hora chega a este mês em breve.",
+            : "Direct: o histórico ainda está sendo lido; a coleta automática chega a este mês em breve.",
         );
       }
-      if (c.parou) r.avisos.push(`Direct: a leitura parou no ${c.parou} e continua na próxima hora.`);
+      if (c.parou) r.avisos.push(`Direct: a leitura parou no ${c.parou} e continua na próxima coleta.`);
     } catch (e) {
       r.avisos.push(`Direct: a API recusou a leitura (${e instanceof Error ? e.message : "erro"}).`);
     }

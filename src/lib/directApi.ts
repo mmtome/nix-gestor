@@ -11,11 +11,13 @@ import type { ConversaBruta, Feicoes, MensagemBruta } from "./direct";
    Direct pela API — coleta contínua e resumo do mês.
 
    A API de conversas só detalha as 20 mensagens mais recentes de cada
-   conversa. Lida de hora em hora (GitHub Actions → /api/cron/direct), isso
-   basta: entre duas leituras nenhuma conversa recebe 20 mensagens, então
-   nada se perde. Cada mensagem é gravada uma vez em MensagemDirect, sem o
-   texto, e o resumo do mês sai dali para DadosExportados (tipo "direct"), o
-   mesmo lugar que o arquivo exportado usa — o deck não sabe a diferença.
+   conversa. Lida duas vezes por dia (GitHub Actions → /api/cron/direct), só
+   perde mensagens a conversa que recebe mais de 20 entre duas leituras. Ler
+   toda hora evitaria isso, mas mantinha o banco (Neon gratuito, com cota
+   mensal de uso) acordado o dia inteiro. Cada mensagem é gravada uma vez em
+   MensagemDirect, sem o texto, e o resumo do mês sai dali para
+   DadosExportados (tipo "direct"), o mesmo lugar que o arquivo exportado usa
+   — o deck não sabe a diferença.
 
    O histórico de antes da primeira coleta é lido aos poucos, uma parte a
    cada passagem (`directCursor`), dentro de um orçamento de chamadas: a Meta
@@ -367,7 +369,7 @@ export async function recalcularDirect(projectId: string, ano: number, mes: numb
   return comoDirect(dados);
 }
 
-/** A passagem de hora em hora: todas as contas, e o resumo dos meses tocados. */
+/** A passagem do cron (duas vezes por dia): todas as contas, e o resumo dos meses tocados. */
 export async function coletarDirectTodos() {
   const contas = await db.instagramAccount.findMany({
     where: { igUserId: { not: null }, accessToken: { not: null } },

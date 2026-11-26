@@ -414,7 +414,7 @@ function slidesDirect(dd: DirectDeck, ano: number, mes: number, proximo: () => n
                 {!dm.completo && (
                   <>
                     <br />
-                    Mês anterior à coleta de hora em hora: conversas longas podem ter mensagens antigas de fora
+                    Mês anterior à coleta automática: conversas longas podem ter mensagens antigas de fora
                   </>
                 )}
               </p>

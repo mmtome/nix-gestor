@@ -7,9 +7,10 @@ import { credencialDaConta } from "./insights";
    Coleta de stories.
 
    A Meta só responde pelos stories que estão no ar: depois de 24 h eles
-   somem da API junto com os números. Por isso a coleta roda de hora em hora
-   (GitHub Actions → /api/cron/stories) e grava o último número visto de cada
-   story. O relatório do mês soma o que foi guardado.
+   somem da API junto com os números. Por isso a coleta roda duas vezes por
+   dia, com 12 h entre as passagens (GitHub Actions → /api/cron/stories): todo
+   story é visto ao menos uma vez já com 12 h ou mais, e fica gravado o último
+   número visto. O relatório do mês soma o que foi guardado.
 
    Cada métrica é pedida sozinha: story com pouco alcance faz a Meta recusar
    algumas, e uma recusa não pode apagar as outras.

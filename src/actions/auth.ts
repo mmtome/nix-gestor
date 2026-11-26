@@ -17,7 +17,13 @@ export async function loginAction(
     return { error: "Informe e-mail e senha." };
   }
 
-  const user = await verifyCredentials(email, password);
+  let user;
+  try {
+    user = await verifyCredentials(email, password);
+  } catch (e) {
+    console.error("Login: o banco não respondeu", e);
+    return { error: "O banco de dados não respondeu. Tente de novo em alguns minutos." };
+  }
   if (!user) {
     return { error: "E-mail ou senha inválidos." };
   }
