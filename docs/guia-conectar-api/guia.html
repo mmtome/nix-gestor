@@ -179,7 +179,7 @@
       <div><div class="k">Relatório</div><div class="v">~1 minuto</div></div>
     </div>
   </div>
-  <div class="versao">Versão 5 · novembro de 2026</div>
+  <div class="versao">Versão 7 · novembro de 2026</div>
 </section>
 
 <!-- ============================== 2 · QUEM FAZ O QUÊ ============================== -->
@@ -202,7 +202,7 @@
     <tr><td class="i"><span>4</span></td><td class="o"><b>Instagram dentro de um portfólio empresarial</b><small>business.facebook.com</small></td>
         <td class="d">Quem anuncia pelo Meta Business Suite já tem. É esse portfólio que o Matheus escolhe ao conectar.</td><td class="p">passo 2</td></tr>
     <tr><td class="i"><span>5</span></td><td class="o"><b>Acesso às mensagens liberado</b><small>no app do Instagram do cliente</small></td>
-        <td class="d">Só para o Direct, quando ele chegar ao gestor. Já pode deixar ligado.</td><td class="p">passo 4</td></tr>
+        <td class="d">Sem isso, a Meta não entrega as mensagens e o relatório sai sem o Direct.</td><td class="p">passo 4</td></tr>
   </table>
 
   <div class="sub">Equipe · gera os relatórios</div>
@@ -254,9 +254,9 @@
   </div></div>
 
   <div class="passo"><div class="num">4</div><div>
-    <h3>Libere o acesso às mensagens <span class="estado talvez">Para o Direct</span></h3>
+    <h3>Libere o acesso às mensagens <span class="estado espera">Para o Direct</span></h3>
     <div class="caminho">Configurações → Mensagens e respostas aos stories → Controles de mensagens → Ferramentas conectadas → <b>Permitir acesso às mensagens</b></div>
-    <p>No app do Instagram do cliente. Ainda não muda o relatório: deixa a conta pronta para quando o Direct chegar ao gestor.</p>
+    <p>No app do Instagram do cliente. Sem isso, a Meta não entrega as mensagens e o relatório sai sem os slides do Direct. Ligue antes de conectar: o gestor começa a ler o Direct na primeira coleta depois da conexão, em até 12 horas.</p>
   </div></div>
 
   <div class="rod"><div class="marca"><svg><use href="#nix"/></svg>Agência NIX · Conectar contas e gerar relatórios</div><div class="rotulo">Parte 1</div></div>
@@ -275,7 +275,7 @@
       <li><b>Portfólio empresarial:</b> o do cliente. <b>Conta do Instagram:</b> marque só a dele. <b>Conta de anúncios:</b> deixe em branco.</li>
       <li><b>Avançar</b>, deixe todas as permissões e conclua. Aparece “A empresa … foi conectada ao NIX Gestor”: clique em <b>Concluir</b>.</li>
     </ul>
-    <p>De volta ao gestor, o cartão mostra <b>Conectado como @conta</b>. A conexão não vence: daqui em diante, a equipe gera os relatórios sem o Matheus.</p>
+    <p>De volta ao gestor, o cartão mostra <b>Conectado como @conta</b>. A conexão não vence: daqui em diante, o gestor guarda os stories e o Direct da conta duas vezes por dia, sozinho, e a equipe gera os relatórios sem o Matheus.</p>
   </div></div>
 
   <div class="parte" style="border-top:1px solid var(--linha)"><span class="tag">PARTE 3</span><h2>A equipe gera</h2><span class="nota">todo mês</span></div>
@@ -283,13 +283,13 @@
   <div class="passo"><div class="num">6</div><div>
     <h3>Gere o relatório do mês</h3>
     <div class="caminho">nix-gestor.vercel.app → projeto do cliente → <b>Relatório</b> → Novo relatório → mês → <b>Gerar relatório</b></div>
-    <p>O relatório abre no modelo da agência e se preenche sozinho em até um minuto: cria os meses anteriores do ano para o slide de comparativos, importa os números do mês com os destaques e a audiência e escreve um rascunho da conclusão.</p>
+    <p>O relatório abre no modelo da agência e se preenche sozinho em até um minuto: cria os meses anteriores do ano para o slide de comparativos, importa os números do mês com os destaques e a audiência, junta os stories e o Direct coletados e escreve um rascunho da conclusão.</p>
     <div class="caixa">Gere a partir do <b>dia 3</b> do mês seguinte: a Meta leva até 48 h para fechar os números. Se o botão disser <b>Criar</b> em vez de Gerar relatório, a conta não está conectada: avise o Matheus.</div>
   </div></div>
 
   <div class="passo"><div class="num">7</div><div>
     <h3>Revise e exporte</h3>
-    <p>Leia a lista de avisos abaixo da barra: ela diz o que veio e o que falta. Em <b>Editar</b>, complete o que é à mão (horários, stories, nota de audiência) e revise a conclusão com o contexto do mês. Depois, <b>Salvar</b> → <b>Baixar PDF</b> e, na impressão, marque <b>Gráficos de fundo</b>.</p>
+    <p>Leia a lista de avisos abaixo da barra: ela diz o que veio e o que falta. Em <b>Editar</b>, complete o que os avisos pedirem (horários, cliques no link da bio, stories de antes da conexão) e a nota de audiência, e revise a conclusão com o contexto do mês. Depois, <b>Salvar</b> → <b>Baixar PDF</b> e, na impressão, marque <b>Gráficos de fundo</b>.</p>
   </div></div>
 
   <div class="rod"><div class="marca"><svg><use href="#nix"/></svg>Agência NIX · Conectar contas e gerar relatórios</div><div class="rotulo">Partes 2 e 3</div></div>
@@ -311,6 +311,10 @@
     <p>O gestor grava a primeira da lista e avisa quais ficaram de fora. Clique em <b>Reconectar</b> e marque só a do cliente.</p>
     <h4>A importação falha com um erro da Meta</h4>
     <p>A conexão não vence, mas cai se alguém remover o NIX Gestor do portfólio do cliente (<b>Configurações → Integrações → Apps conectados</b>) ou se o Instagram mudar de portfólio. O Matheus clica em <b>Reconectar</b>.</p>
+    <h4>“Direct: a API recusou a leitura”</h4>
+    <p>O acesso às mensagens não está liberado no Instagram do cliente (passo 4). Depois de ligar, gere de novo ou espere a próxima coleta: ela volta sozinha.</p>
+    <h4>Direct parcial num mês antigo</h4>
+    <p>Mês anterior à conexão: a Meta só entrega as 20 últimas mensagens de cada conversa, então os números ficam abaixo do real. Para o histórico completo, envie o arquivo exportado do Instagram pelo cartão do relatório na lista.</p>
     <h4>Números zerados ou estranhos</h4>
     <p>Mês em curso ou fechado há menos de 48 h: gere a partir do dia 3. Importar de novo é seguro, e a conclusão que alguém escreveu nunca é sobrescrita.</p>
   </div>
@@ -330,27 +334,29 @@
       <li>Engajamento, frequência e crescimento<small>calculados a partir dos números</small></li>
       <li>Posts, reels e média de visualização dos reels</li>
       <li>Interações, curtidas, comentários, compartilhamentos e salvos</li>
-      <li>Formato com mais interações por post</li>
+      <li>Médias por formato, dia e horário da postagem</li>
+      <li>Comunidade<small>perguntas nos comentários, respostas da conta e tempo de resposta</small></li>
       <li>3 melhores e 2 piores posts, com imagem</li>
       <li>Idade, cidade e gênero<small>em contas com 100+ seguidores</small></li>
       <li>Comparativo do ano<small>os meses anteriores são criados sozinhos</small></li>
       <li>Rascunho da conclusão</li>
     </ul></div>
     <div class="c"><h4>Complete à mão</h4><ul>
-      <li>Horários<small>a Meta não devolveu dados para o Festival Oktoberaba</small></li>
-      <li>Stories<small>a Meta apaga os números deles em 24 h</small></li>
+      <li>Horários dos seguidores<small>a API só traz no mês recém-fechado, e nem sempre</small></li>
       <li>Cliques no link da bio<small>confira: pode vir zerado</small></li>
+      <li>Stories de antes da conexão<small>a Meta apaga os números deles em 24 h</small></li>
       <li>Nota de audiência</li>
       <li>O contexto da conclusão<small>lançamentos, eventos e campanhas, que a API não conhece</small></li>
     </ul></div>
-    <div class="c"><h4>Ainda por vir</h4><ul>
-      <li>Direct: volume, horários, tempo de resposta e temas<small>depende do webhook (anexo B)</small></li>
-      <li>Stories coletados enquanto estão no ar</li>
-      <li>Direct anterior à conexão<small>só pelo arquivo exportado do Instagram</small></li>
+    <div class="c"><h4>Duas vezes por dia</h4><ul>
+      <li>Stories enquanto estão no ar<small>às 11h50 e 23h50: cada story é visto já com 12 h ou mais</small></li>
+      <li>Direct: mensagens, conversas e tempo de resposta<small>com picos por dia e hora, assuntos e dúvidas; conversa com mais de 20 mensagens em 12 h perde as mais antigas</small></li>
+      <li>Direct anterior à conexão<small>só as 20 últimas mensagens de cada conversa; o arquivo exportado do Instagram completa</small></li>
+      <li>Sem guardar as conversas<small>o gestor grava contagens, temas e as perguntas que se repetem, sem quem perguntou</small></li>
     </ul></div>
   </div>
 
-  <div class="caixa roxa" style="margin-top:6mm"><b>Por que conectar cedo.</b> Números de conta e de posts a Meta guarda por dois anos, então podem ser buscados a qualquer momento. Stories e Direct, não: eles só vão existir para o gestor a partir do dia em que a conta estiver conectada.</div>
+  <div class="caixa roxa" style="margin-top:6mm"><b>Por que conectar cedo.</b> Números de conta e de posts a Meta guarda por dois anos, então podem ser buscados a qualquer momento. Stories e Direct, não: os números de um story somem em 24 h, e do Direct a Meta só entrega as 20 últimas mensagens de cada conversa. Eles só ficam completos a partir do dia em que a conta estiver conectada.</div>
 
   <div class="rod"><div class="marca"><svg><use href="#nix"/></svg>Agência NIX · Conectar contas e gerar relatórios</div><div class="rotulo">Anexo A</div></div>
 </section>
@@ -375,7 +381,7 @@
   <table class="perm">
     <tr><td><code>instagram_basic</code></td><td>Perfil, seguidores e a lista de posts</td></tr>
     <tr><td><code>instagram_manage_insights</code></td><td>Alcance, visualizações, demografia e stories</td></tr>
-    <tr><td><code>instagram_manage_messages</code></td><td>Direct</td></tr>
+    <tr><td><code>instagram_manage_messages</code></td><td>Direct, lido duas vezes por dia</td></tr>
     <tr><td><code>instagram_manage_comments</code></td><td>Comentários e menções</td></tr>
     <tr><td><code>instagram_content_publish</code></td><td>Publicação a partir do gestor</td></tr>
     <tr><td><code>ads_read</code></td><td>Números de anúncios, para um slide futuro</td></tr>
@@ -383,15 +389,19 @@
 
   <div class="sub">Na Vercel · nix-gestor → Settings → Environment Variables</div>
   <div class="ficha">
-    <div class="l"><span class="k">Já cadastradas</span><span class="v">INSTAGRAM_APP_ID · INSTAGRAM_APP_SECRET · INSTAGRAM_CONFIG_ID</span></div>
-    <div class="l"><span class="k">Com o webhook</span><span class="v">INSTAGRAM_WEBHOOK_VERIFY_TOKEN</span></div>
+    <div class="l"><span class="k">Do app</span><span class="v">INSTAGRAM_APP_ID · INSTAGRAM_APP_SECRET · INSTAGRAM_CONFIG_ID</span></div>
+    <div class="l"><span class="k">Das coletas</span><span class="v">CRON_SECRET · o mesmo nos segredos do GitHub</span></div>
+  </div>
+
+  <div class="sub">No GitHub · stories, Direct e SAC, porque o cron da Vercel é diário</div>
+  <div class="ficha">
+    <div class="l"><span class="k">Ação</span><span class="v">.github/workflows/stories.yml · 11h50 e 23h50 (Brasília)</span></div>
   </div>
 
   <div class="sub">Para depois</div>
   <ul class="lista">
     <li><b>Outra pessoa conectar contas:</b> o Matheus a adiciona em <b>Funções do app → Funções → Adicionar pessoas</b> (Testador ou Desenvolvedor), ela aceita em <b>developers.facebook.com/requests</b> e recebe controle total do portfólio de cada cliente, como no passo 3.</li>
-    <li><b>Webhook do Direct:</b> seção <b>3. Configurar webhooks</b> da configuração, com <span class="mono" style="color:var(--roxo)">nix-gestor.vercel.app/api/instagram/webhook</span>, quando o gestor avisar que o endereço está no ar.</li>
-    <li><b>Aprovação da Meta:</b> só se o Direct exigir o app publicado. Pede verificação da empresa e o site da agência no ar.</li>
+    <li><b>Aprovação da Meta:</b> não precisa, nem para o Direct. Só seria necessária para quem não tem função no app conectar contas.</li>
   </ul>
 
   <div class="rod"><div class="marca"><svg><use href="#nix"/></svg>Agência NIX · Conectar contas e gerar relatórios</div><div class="rotulo">Anexo B</div></div>
