@@ -3,7 +3,12 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { AtSign, Loader2, Plus } from "lucide-react";
-import { criarRelatorio, desconectarInstagram } from "@/actions/relatorio";
+import {
+  contasDaConexaoInstagram,
+  criarRelatorio,
+  desconectarInstagram,
+  trocarContaInstagram,
+} from "@/actions/relatorio";
 import { MESES } from "@/lib/relatorio";
 
 /* --------------------------------------------------------- novo relatório */
@@ -100,29 +105,74 @@ export type RetornoConexao = {
   conta?: string;
   motivo?: string;
   outras?: string;
+  trocou?: string;
 };
+
+type ContaDaConexao = { id: string; username: string };
 
 export function ContaInstagram({
   projectId,
   inicial,
   retorno,
+  relatorios,
 }: {
   projectId: string;
   inicial: { username: string; conectada: boolean; conectadoEm: string | null } | null;
   /** O que o /api/instagram/callback mandou de volta na URL. */
   retorno: RetornoConexao;
+  /** Relatórios já gerados: numa troca de conta, eles ficam com os números da anterior. */
+  relatorios: number;
 }) {
   const router = useRouter();
   const [confirmar, setConfirmar] = useState(false);
   const [desligando, iniciar] = useTransition();
+  const [escolha, setEscolha] = useState<{ contas: ContaDaConexao[]; atual: string | null; alvo: string } | null>(
+    null,
+  );
+  const [aviso, setAviso] = useState<{ tom: "ok" | "erro"; texto: string } | null>(null);
+  const [trocando, iniciarTroca] = useTransition();
 
   const conectada = !!inicial?.conectada;
   const conectar = `/api/instagram/conectar?projeto=${encodeURIComponent(projectId)}`;
+  const avisoRelatorios =
+    relatorios > 0
+      ? ` ${relatorios === 1 ? "O relatório já gerado continua" : `Os ${relatorios} relatórios já gerados continuam`} com os números da conta anterior: exclua e gere de novo.`
+      : "";
 
   function desconectar() {
     iniciar(async () => {
       await desconectarInstagram(projectId);
       setConfirmar(false);
+      router.replace(`/projects/${projectId}/relatorio`);
+      router.refresh();
+    });
+  }
+
+  function abrirTroca() {
+    setAviso(null);
+    iniciarTroca(async () => {
+      const r = await contasDaConexaoInstagram(projectId);
+      if (!r.ok) return setAviso({ tom: "erro", texto: r.erro });
+      if (r.contas.length < 2) {
+        return setAviso({
+          tom: "erro",
+          texto: "Esta conexão só trouxe esta conta. Para outra, use Reconectar e marque a do cliente na tela da Meta.",
+        });
+      }
+      setEscolha({ contas: r.contas, atual: r.atual, alvo: r.atual ?? r.contas[0].id });
+    });
+  }
+
+  function trocar() {
+    if (!escolha) return;
+    iniciarTroca(async () => {
+      const r = await trocarContaInstagram(projectId, escolha.alvo);
+      if (!r.ok) return setAviso({ tom: "erro", texto: r.erro });
+      setEscolha(null);
+      setAviso({
+        tom: "ok",
+        texto: `Agora o projeto usa @${r.username}.${r.trocou ? avisoRelatorios : ""}`,
+      });
       router.replace(`/projects/${projectId}/relatorio`);
       router.refresh();
     });
@@ -148,6 +198,12 @@ export function ContaInstagram({
         <a href={conectar} className={conectada ? "btn-ghost" : "btn-primary"}>
           {conectada ? "Reconectar" : "Conectar com Instagram"}
         </a>
+        {conectada && !escolha && (
+          <button onClick={abrirTroca} disabled={trocando} className="btn-ghost">
+            {trocando && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            Trocar conta
+          </button>
+        )}
         {conectada &&
           (confirmar ? (
             <>
@@ -166,14 +222,55 @@ export function ContaInstagram({
           ))}
       </div>
 
-      {retorno.ig === "ok" && (
+      {escolha && (
+        <div className="mt-4 rounded-[10px] border border-line p-3">
+          <label className="block">
+            <span className="mb-1 block text-[11px] font-medium text-dim">Conta deste projeto</span>
+            <select
+              className="field"
+              value={escolha.alvo}
+              onChange={(e) => setEscolha({ ...escolha, alvo: e.target.value })}
+            >
+              {escolha.contas.map((c) => (
+                <option key={c.id} value={c.id}>
+                  @{c.username || c.id}
+                  {c.id === escolha.atual ? " (atual)" : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="mt-2 text-[11px] leading-relaxed text-faint">
+            Trocar apaga o Direct e os stories já coletados neste projeto, que são da conta atual.
+            {avisoRelatorios}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              onClick={trocar}
+              disabled={trocando || escolha.alvo === escolha.atual}
+              className="btn-primary py-2"
+            >
+              {trocando && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              Usar esta conta
+            </button>
+            <button onClick={() => setEscolha(null)} disabled={trocando} className="btn-ghost">
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
+      {aviso && (
+        <p className={`mt-3 text-[11.5px] ${aviso.tom === "ok" ? "text-ok" : "text-warn"}`}>{aviso.texto}</p>
+      )}
+
+      {retorno.ig === "ok" && !aviso && (
         <p className="mt-3 text-[11.5px] text-ok">
           Conectado como @{retorno.conta}.
+          {retorno.trocou && avisoRelatorios}
           {retorno.outras &&
             ` O login também trouxe ${retorno.outras
               .split(",")
               .map((u) => "@" + u)
-              .join(", ")}, que ficaram de fora deste projeto.`}
+              .join(", ")}: se a conta deste projeto for outra, use Trocar conta.`}
         </p>
       )}
       {retorno.ig === "erro" && (

@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { assertProjectAccess } from "@/lib/permissions";
 import { refreshAll } from "@/lib/revalidate";
-import { cifrar, contasDoToken, lerEstado, trocarCodigo } from "@/lib/meta";
+import { contaDoProjeto, contasDoToken, gravarContaDoProjeto, lerEstado, trocarCodigo } from "@/lib/meta";
 
 /* ============================================================================
    Volta do login da Meta (o "URL de redirecionamento" cadastrado no painel).
@@ -50,30 +50,22 @@ export async function GET(req: Request) {
     );
   }
 
-  // Um login pode trazer várias contas do mesmo portfólio. Fica a que já era
-  // do projeto; sem histórico, a primeira — e o aviso lista as outras.
-  const atual = await db.instagramAccount.findUnique({
-    where: { projectId },
-    select: { username: true },
-  });
-  const escolhida =
-    contas.find((c) => c.username && c.username === atual?.username) ?? contas[0];
+  // Um login traz todas as contas que a pessoa liberou, não só a do cliente:
+  // fica a que tem o nome do projeto, e o aviso lista as outras ("Trocar
+  // conta" no cartão escolhe entre elas sem passar pela Meta de novo).
+  const [projeto, atual] = await Promise.all([
+    db.project.findUnique({ where: { id: projectId }, select: { name: true } }),
+    db.instagramAccount.findUnique({ where: { projectId }, select: { username: true } }),
+  ]);
+  const escolhida = contaDoProjeto(contas, projeto?.name ?? "", atual?.username);
   const outras = contas.filter((c) => c.id !== escolhida.id).map((c) => c.username);
+  const username = escolhida.username || atual?.username || escolhida.id;
 
-  const dados = {
-    username: escolhida.username || atual?.username || escolhida.id,
-    igUserId: escolhida.id,
-    accessToken: cifrar(token),
-    conectadoEm: new Date(),
-  };
-  await db.instagramAccount.upsert({
-    where: { projectId },
-    create: { projectId, ...dados },
-    update: dados,
-  });
+  const { trocou } = await gravarContaDoProjeto(projectId, { id: escolhida.id, username }, token);
 
   refreshAll();
-  const q = new URLSearchParams({ ig: "ok", conta: dados.username });
+  const q = new URLSearchParams({ ig: "ok", conta: username });
   if (outras.length) q.set("outras", outras.join(","));
+  if (trocou) q.set("trocou", "1");
   return voltar(q.toString());
 }

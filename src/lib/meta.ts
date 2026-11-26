@@ -1,6 +1,7 @@
 import "server-only";
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { SignJWT, jwtVerify } from "jose";
+import { db } from "./db";
 
 /* ============================================================================
    Conexão com a Meta — "Instagram API with Unified Login".
@@ -89,6 +90,81 @@ export async function contasDoToken(token: string) {
     token,
   );
   return (r.data ?? []).map((c) => ({ id: c.id, username: c.username ?? "" }));
+}
+
+/* ------------------------------------------------------ conta do projeto */
+
+/** Só letras e números, sem acento: "EXP Produções" → "expproducoes". */
+function chaveDeNome(s: string) {
+  return s
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+/**
+ * Um login traz todas as contas que a pessoa já liberou para o app, não só a
+ * do cliente. Fica a que tem o nome do projeto ("Integrabixos" →
+ * @integrabixos, "Intercursos" → @intercursosuftm); sem nenhuma parecida, a
+ * que já era do projeto; por último, a primeira. Pegar sempre a primeira fez
+ * quatro projetos acabarem com a mesma conta.
+ */
+export function contaDoProjeto<T extends { id: string; username: string }>(
+  contas: T[],
+  projeto: string,
+  anterior?: string | null,
+): T {
+  const p = chaveDeNome(projeto);
+  const porNome =
+    p.length >= 3
+      ? contas.filter((c) => {
+          const u = chaveDeNome(c.username);
+          return !!u && (u.includes(p) || p.includes(u));
+        })
+      : [];
+  const daVez = contas.find((c) => c.username && c.username === anterior);
+  if (porNome.length) return porNome.find((c) => c.id === daVez?.id) ?? porNome[0];
+  return daVez ?? contas[0];
+}
+
+/**
+ * Grava a conta escolhida no projeto. Se ela é outra que não a anterior, o
+ * Direct, os stories e o resumo do arquivo exportado já guardados eram da
+ * conta anterior e saem, senão iriam parar no relatório da conta nova. Os
+ * relatórios gerados ficam: podem ter texto escrito à mão.
+ */
+export async function gravarContaDoProjeto(
+  projectId: string,
+  conta: { id: string; username: string },
+  token: string,
+) {
+  const atual = await db.instagramAccount.findUnique({
+    where: { projectId },
+    select: { igUserId: true, username: true },
+  });
+  // Desconectada, a conta guarda só o @ (igUserId nulo): compara por ele.
+  const trocou =
+    !!atual && (atual.igUserId ? atual.igUserId !== conta.id : !!atual.username && atual.username !== conta.username);
+
+  const dados = {
+    username: conta.username,
+    igUserId: conta.id,
+    accessToken: cifrar(token),
+    conectadoEm: new Date(),
+    ...(trocou ? { directDesde: null, directAte: null, directCursor: null } : {}),
+  };
+  await db.$transaction([
+    db.instagramAccount.upsert({ where: { projectId }, create: { projectId, ...dados }, update: dados }),
+    ...(trocou
+      ? [
+          db.mensagemDirect.deleteMany({ where: { projectId } }),
+          db.storyColetado.deleteMany({ where: { projectId } }),
+          db.dadosExportados.deleteMany({ where: { projectId } }),
+        ]
+      : []),
+  ]);
+  return { trocou };
 }
 
 /* ------------------------------------------------------------ estado */

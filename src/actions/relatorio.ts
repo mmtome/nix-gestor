@@ -12,6 +12,7 @@ import { comoExtras } from "@/lib/relatorio";
 import { storiesDoMes } from "@/lib/stories";
 import { comoDirect } from "@/lib/direct";
 import { coletarDirectDaConta, recalcularDirect } from "@/lib/directApi";
+import { contasDoToken, decifrar, gravarContaDoProjeto } from "@/lib/meta";
 
 /* ============================================================================
    Relatório de resultados — criação, edição e importação.
@@ -419,4 +420,55 @@ export async function desconectarInstagram(projectId: string) {
 
   refreshAll();
   return { ok: true as const };
+}
+
+/**
+ * As contas que a conexão do projeto enxerga. O login traz todas as que a
+ * pessoa liberou para o app, então a conta do cliente quase sempre já está
+ * aqui — trocar não precisa passar pela Meta de novo.
+ */
+export async function contasDaConexaoInstagram(projectId: string) {
+  const user = await requireUser();
+  await assertProjectAccess(user, projectId, true);
+
+  const conta = await db.instagramAccount.findUnique({
+    where: { projectId },
+    select: { igUserId: true, accessToken: true },
+  });
+  if (!conta?.accessToken) return { ok: false as const, erro: "Sem conta conectada." };
+  try {
+    const contas = await contasDoToken(decifrar(conta.accessToken));
+    return { ok: true as const, contas, atual: conta.igUserId };
+  } catch (e) {
+    return { ok: false as const, erro: `A Meta recusou: ${e instanceof Error ? e.message : "erro"}` };
+  }
+}
+
+/** Troca a conta do projeto por outra da mesma conexão (ver gravarContaDoProjeto). */
+export async function trocarContaInstagram(projectId: string, igUserId: string) {
+  const user = await requireUser();
+  await assertProjectAccess(user, projectId, true);
+
+  const conta = await db.instagramAccount.findUnique({
+    where: { projectId },
+    select: { accessToken: true },
+  });
+  if (!conta?.accessToken) return { ok: false as const, erro: "Sem conta conectada." };
+  const token = decifrar(conta.accessToken);
+  let escolhida: { id: string; username: string } | undefined;
+  try {
+    escolhida = (await contasDoToken(token)).find((c) => c.id === igUserId);
+  } catch (e) {
+    return { ok: false as const, erro: `A Meta recusou: ${e instanceof Error ? e.message : "erro"}` };
+  }
+  if (!escolhida) {
+    return {
+      ok: false as const,
+      erro: "Essa conta não veio nesta conexão. Use Reconectar e marque-a na tela da Meta.",
+    };
+  }
+
+  const { trocou } = await gravarContaDoProjeto(projectId, { id: escolhida.id, username: escolhida.username || escolhida.id }, token);
+  refreshAll();
+  return { ok: true as const, username: escolhida.username, trocou };
 }

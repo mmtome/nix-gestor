@@ -18,7 +18,7 @@ export default async function RelatorioListaPage({
   const { projectId } = await params;
   const sp = await searchParams;
   const retorno = Object.fromEntries(
-    ["ig", "conta", "motivo", "outras"].map((k) => [k, typeof sp[k] === "string" ? sp[k] : undefined]),
+    ["ig", "conta", "motivo", "outras", "trocou"].map((k) => [k, typeof sp[k] === "string" ? sp[k] : undefined]),
   );
   await assertProjectAccess(user, projectId, false);
 
@@ -97,6 +97,7 @@ export default async function RelatorioListaPage({
                 : null
             }
             retorno={retorno}
+            relatorios={relatorios.length}
           />
           <ImportarDirect projectId={projectId} resumo={resumoDirect} />
         </div>
