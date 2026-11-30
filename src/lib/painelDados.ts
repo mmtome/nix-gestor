@@ -99,9 +99,14 @@ const fatias = (since: number, until: number) => {
  * Os totais de conta do período. Primeiro tudo num pedido só; se a Meta
  * recusar (uma métrica inexistente derruba o pedido inteiro), uma a uma.
  */
-async function totaisDaConta(cred: Credencial, since: number, until: number): Promise<{ t: Totais; falhas: string[] }> {
+async function totaisDaConta(
+  cred: Credencial,
+  since: number,
+  until: number,
+): Promise<{ t: Totais; falhas: string[]; incompletas: string[] }> {
   const juntas = await tentar(async () => {
     const soma: Totais = {};
+    const porFatia: Record<string, number[]> = {};
     const respostas = await Promise.all(
       fatias(since, until).map(([de, ate]) =>
         buscar<{ data?: { name: string; total_value?: { value?: number } }[] }>(
@@ -113,12 +118,21 @@ async function totaisDaConta(cred: Credencial, since: number, until: number): Pr
     for (const r of respostas) {
       for (const d of r.data ?? []) {
         const k = d.name as (typeof BASICAS)[number];
-        soma[k] = (soma[k] ?? 0) + (d.total_value?.value ?? 0);
+        const v = d.total_value?.value ?? 0;
+        soma[k] = (soma[k] ?? 0) + v;
+        (porFatia[k] ??= []).push(v);
       }
     }
-    return soma;
+    // Zero nas primeiras fatias e número depois: é onde o histórico da Meta
+    // começa, não um mês parado. O total dessa métrica está incompleto.
+    const incompletas = Object.entries(porFatia)
+      .filter(([, v]) => v.length > 1 && v[0] === 0 && v.some((x) => x > 0))
+      .map(([k]) => k);
+    return { soma, incompletas };
   });
-  if (juntas.v && Object.keys(juntas.v).length) return { t: juntas.v, falhas: [] };
+  if (juntas.v && Object.keys(juntas.v.soma).length) {
+    return { t: juntas.v.soma, falhas: [], incompletas: juntas.v.incompletas };
+  }
 
   const uma = await Promise.all(BASICAS.map((m) => tentar(() => totalParalelo(cred, m, since, until))));
   const t: Totais = {};
@@ -128,8 +142,20 @@ async function totaisDaConta(cred: Credencial, since: number, until: number): Pr
     if (r.v) t[m] = r.v.valor;
     else falhas.push(m);
   });
-  return { t, falhas };
+  return { t, falhas, incompletas: [] };
 }
+
+const NOME_METRICA: Record<string, string> = {
+  views: "visualizações",
+  reach: "alcance",
+  accounts_engaged: "contas engajadas",
+  total_interactions: "interações",
+  likes: "curtidas",
+  comments: "comentários",
+  shares: "compartilhamentos",
+  saves: "salvos",
+  replies: "respostas a stories",
+};
 
 /** Uma métrica dia a dia (time_series). A chave é o dia AAAA-MM-DD. */
 async function serieDiaria(cred: Credencial, nome: string, since: number, until: number) {
@@ -353,11 +379,21 @@ async function montar(projectId: string, periodo: Periodo): Promise<ResultadoPai
     conversasGuardadas(projectId, inicioAnt, fim).catch(() => []),
   ]);
 
-  const vazio = { t: {} as Totais, falhas: [] as string[] };
+  const vazio = { t: {} as Totais, falhas: [] as string[], incompletas: [] as string[] };
   const tAtual = totAtual.v ?? vazio;
   const tAnt = totAnt.v ?? vazio;
   if (totAtual.erro) avisos.push(`Totais da conta não vieram da API (${totAtual.erro}).`);
   else if (tAtual.falhas.length) avisos.push(`A Meta não deu ${tAtual.falhas.join(", ")} para o período.`);
+  if (tAtual.incompletas.length) {
+    avisos.push(
+      `${tAtual.incompletas.map((m) => NOME_METRICA[m] ?? m).join(", ")}: a Meta não tem esses números para o começo do período, então o total cobre só a parte com dado.`.replace(/^./, (c) => c.toUpperCase()),
+    );
+  }
+  if (tAnt.incompletas.length) {
+    avisos.push(
+      `Sem comparação para ${tAnt.incompletas.map((m) => NOME_METRICA[m] ?? m).join(", ")}: a Meta não tem esses números para todo o período anterior.`,
+    );
+  }
   if (sinceAnt < agora - 365 * 86400) {
     avisos.push(
       "O período anterior começa há mais de um ano. A Meta guarda parte das métricas da conta por menos tempo: variações muito grandes podem ser falta de dado antigo, e não crescimento.",
@@ -491,7 +527,9 @@ async function montar(projectId: string, periodo: Periodo): Promise<ResultadoPai
   const ta = tAtual.t;
   // No período anterior, zero é "a Meta não tem": ela guarda parte das métricas
   // de conta por menos tempo e devolve 0 (ou só um pedaço) para datas antigas.
-  const tb: Totais = Object.fromEntries(Object.entries(tAnt.t).filter(([, v]) => v > 0));
+  const tb: Totais = Object.fromEntries(
+    Object.entries(tAnt.t).filter(([m, v]) => v > 0 && !tAnt.incompletas.includes(m)),
+  );
   const par = (atual: number | null | undefined, ant: number | null | undefined): Par => ({
     atual: atual ?? null,
     anterior: ant ?? null,
