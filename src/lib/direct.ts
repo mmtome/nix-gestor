@@ -368,10 +368,16 @@ function mediana(v: number[]) {
  * Todas as conversas do arquivo → um agregado por mês, só dos meses com
  * alguma mensagem. `dono` é o nome com que a conta aparece no arquivo.
  */
-export function resumirDirect(conversas: ConversaBruta[], dono: string) {
+export function resumirDirect(
+  conversas: ConversaBruta[],
+  dono: string,
+  /** Em que grupo cada instante cai. Padrão: o mês ("2026-11"). O dashboard
+      usa um grupo só para o período escolhido e outro para o resto. */
+  agrupar: (ts: number) => string = chave,
+) {
   const meses = new Map<string, Acumulado>();
   const mes = (ts: number) => {
-    const k = chave(ts);
+    const k = agrupar(ts);
     let a = meses.get(k);
     if (!a) meses.set(k, (a = novo()));
     return a;
@@ -427,7 +433,7 @@ export function resumirDirect(conversas: ConversaBruta[], dono: string) {
         continue;
       }
 
-      const k = chave(m.ts);
+      const k = agrupar(m.ts);
       const q = quando(m.ts);
       const dc = daConversa.get(k) ?? { total: 0, primeiraDoPublico: null };
       dc.total++;
@@ -506,7 +512,8 @@ export function resumirDirect(conversas: ConversaBruta[], dono: string) {
     const [ano, m] = k.split("-").map(Number);
     const respondidas = a.esperas.length;
     const turnos = respondidas + a.turnosSemResposta;
-    const dias = new Date(Date.UTC(ano, m, 0)).getUTCDate();
+    // Grupo que não é mês (o período do dashboard) não tem "dia do mês".
+    const dias = Number.isInteger(ano) && Number.isInteger(m) ? new Date(Date.UTC(ano, m, 0)).getUTCDate() : 0;
 
     const dados: DirectMes = {
       recebidas: a.recebidas,
@@ -563,7 +570,7 @@ export function resumirDirect(conversas: ConversaBruta[], dono: string) {
       fonte: "arquivo",
       completo: true,
     };
-    return { ano, mes: m, dados };
+    return { chave: k, ano, mes: m, dados };
   });
 }
 

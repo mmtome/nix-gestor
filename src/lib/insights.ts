@@ -74,7 +74,7 @@ export type DadosImportados = {
   piorInteracoes?: Destaque[];
 };
 
-type Credencial = { igUserId: string; token: string };
+export type Credencial = { igUserId: string; token: string };
 
 export function credencialDaConta(
   conta: { igUserId: string | null; accessToken: string | null } | null,
@@ -83,7 +83,7 @@ export function credencialDaConta(
   return { igUserId: conta.igUserId, token: decifrar(conta.accessToken) };
 }
 
-async function buscar<T>(caminho: string, cred: Credencial): Promise<T> {
+export async function buscar<T>(caminho: string, cred: Credencial): Promise<T> {
   const sep = caminho.includes("?") ? "&" : "?";
   const res = await fetch(
     `${GRAPH}/${caminho}${sep}access_token=${encodeURIComponent(cred.token)}`,
@@ -98,7 +98,7 @@ async function buscar<T>(caminho: string, cred: Credencial): Promise<T> {
 }
 
 /** Roda e devolve o erro como texto, para virar aviso. */
-async function tentar<T>(f: () => Promise<T>): Promise<{ v?: T; erro?: string }> {
+export async function tentar<T>(f: () => Promise<T>): Promise<{ v?: T; erro?: string }> {
   try {
     return { v: await f() };
   } catch (e) {
@@ -123,12 +123,12 @@ function janela(ano: number, mes: number) {
   };
 }
 
-const FATIA = 30 * 24 * 3600;
+export const FATIA = 30 * 24 * 3600;
 
 type Total = { valor: number; porDimensao: Record<string, number> };
 
 /** `total_value` de uma métrica de conta na janela, em fatias de 30 dias. */
-async function total(
+export async function total(
   cred: Credencial,
   metrica: string,
   since: number,
@@ -162,7 +162,7 @@ async function total(
 }
 
 /** Novos seguidores menos os que deixaram de seguir. */
-async function saldoDeSeguidores(cred: Credencial, since: number, until: number) {
+export async function saldoDeSeguidores(cred: Credencial, since: number, until: number) {
   const t = await total(cred, "follows_and_unfollows", since, until, "follow_type");
   const ganhos = t.porDimensao.FOLLOWER ?? 0;
   const perdidos = t.porDimensao.NON_FOLLOWER ?? 0;
@@ -180,7 +180,7 @@ function rotuloDemografia(quebra: "age" | "city" | "gender", bruto: string) {
 }
 
 /** `follower_demographics` vem como um total_value com breakdowns. */
-async function demografia(cred: Credencial, quebra: "age" | "city" | "gender") {
+export async function demografia(cred: Credencial, quebra: "age" | "city" | "gender") {
   const r = await buscar<{
     data?: {
       total_value?: {
@@ -222,7 +222,7 @@ function diferencaDeFuso(a: string, b: string, quando: Date) {
  * horas no fuso do Pacífico (o dia dela vira à meia-noite de lá); o gráfico
  * mostra no horário de Brasília.
  */
-async function horariosOnline(cred: Credencial) {
+export async function horariosOnline(cred: Credencial) {
   const r = await buscar<{
     data?: { values?: { value?: Record<string, number> }[] }[];
   }>(`${cred.igUserId}/insights?metric=online_followers&period=lifetime`, cred);
@@ -253,6 +253,7 @@ export type Media = {
   media_type?: string;
   media_product_type?: string;
   timestamp?: string;
+  permalink?: string;
   like_count?: number;
   comments_count?: number;
   insights?: SerieInsight;
@@ -260,9 +261,9 @@ export type Media = {
 
 /** As mídias publicadas na janela. A listagem vem da mais nova para a mais
     antiga: paginamos até passar do início e paramos. */
-async function midiasDoPeriodo(cred: Credencial, inicio: Date, fim: Date): Promise<Media[]> {
+export async function midiasDoPeriodo(cred: Credencial, inicio: Date, fim: Date): Promise<Media[]> {
   const campos =
-    "id,caption,media_type,media_product_type,timestamp,like_count,comments_count" +
+    "id,caption,media_type,media_product_type,timestamp,permalink,like_count,comments_count" +
     ",insights.metric(views,shares,saved,total_interactions)";
   let url = `${cred.igUserId}/media?fields=${campos}&limit=100`;
   const midias: Media[] = [];
@@ -285,7 +286,7 @@ async function midiasDoPeriodo(cred: Credencial, inicio: Date, fim: Date): Promi
 }
 
 /** O `next` da paginação vem com o token embutido; `buscar` põe o dele de novo. */
-function proxima(next: string) {
+export function proxima(next: string) {
   const u = new URL(next);
   u.searchParams.delete("access_token");
   return u.pathname.replace(/^\/v[\d.]+\//, "") + u.search;
@@ -305,7 +306,7 @@ async function comentariosDoPost(cred: Credencial, mediaId: string) {
 }
 
 /** Comentários de todos os posts, cinco posts por vez. */
-async function comentariosDosPosts(cred: Credencial, posts: Media[]) {
+export async function comentariosDosPosts(cred: Credencial, posts: Media[]) {
   const todos: ComentarioApi[] = [];
   for (let i = 0; i < posts.length; i += 5) {
     const lotes = await Promise.all(posts.slice(i, i + 5).map((m) => comentariosDoPost(cred, m.id)));
@@ -314,10 +315,10 @@ async function comentariosDosPosts(cred: Credencial, posts: Media[]) {
   return todos;
 }
 
-const metrica = (m: Media, nome: string) =>
+export const metrica = (m: Media, nome: string) =>
   m.insights?.data?.find((d) => d.name === nome)?.values?.[0]?.value ?? 0;
 
-function formato(m: Media) {
+export function formato(m: Media) {
   if (m.media_product_type === "REELS") return "Reels";
   if (m.media_type === "CAROUSEL_ALBUM") return "Carrossel";
   if (m.media_type === "VIDEO") return "Vídeo";
@@ -325,7 +326,7 @@ function formato(m: Media) {
 }
 
 /** Agrupa por legenda, dia e formato e fica com a cópia mais vista de cada. */
-function semRepetidos(midias: Media[]) {
+export function semRepetidos(midias: Media[]) {
   const melhor = new Map<string, Media>();
   const chave = (m: Media) =>
     [

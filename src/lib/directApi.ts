@@ -310,12 +310,40 @@ export async function recalcularDirect(projectId: string, ano: number, mes: numb
   const inicio = inicioDoMes(ano, mes);
   const fim = mes === 12 ? inicioDoMes(ano + 1, 1) : inicioDoMes(ano, mes + 1);
 
+  const conversas = await conversasGuardadas(projectId, inicio, fim);
+  if (!conversas.length) return null;
+
+  const resumo = resumirDirect(conversas, "conta").find((m) => m.ano === ano && m.mes === mes);
+  if (!resumo) return null;
+
+  const conta = await db.instagramAccount.findUnique({ where: { projectId }, select: { directDesde: true } });
+  const completo = !!conta?.directDesde && conta.directDesde <= inicio;
+  const dados = { ...resumo.dados, fonte: "api" as const, completo, arquivoAte: new Date().toISOString() };
+
+  const chave = { projectId_ano_mes_tipo: { projectId, ano, mes, tipo: "direct" } };
+  const atual = await db.dadosExportados.findUnique({ where: chave, select: { dados: true } });
+  if (!completo && comoDirect(atual?.dados)?.fonte === "arquivo") return comoDirect(atual?.dados);
+
+  await db.dadosExportados.upsert({
+    where: chave,
+    create: { projectId, ano, mes, tipo: "direct", dados: dados as Prisma.InputJsonValue },
+    update: { dados: dados as Prisma.InputJsonValue },
+  });
+  return comoDirect(dados);
+}
+
+/**
+ * As conversas com alguma mensagem em [inicio, fim), cada uma INTEIRA (com o
+ * que veio antes e depois): "iniciada", "sem resposta" e o tempo de resposta
+ * dependem disso. Serve ao resumo do mês e ao dashboard por período.
+ */
+export async function conversasGuardadas(projectId: string, inicio: Date, fim: Date): Promise<ConversaBruta[]> {
   const ativas = await db.mensagemDirect.findMany({
     where: { projectId, em: { gte: inicio, lt: fim } },
     distinct: ["conversaId"],
     select: { conversaId: true },
   });
-  if (!ativas.length) return null;
+  if (!ativas.length) return [];
 
   const conversas = new Map<string, ConversaBruta>();
   const ids = ativas.map((a) => a.conversaId);
@@ -349,24 +377,7 @@ export async function recalcularDirect(projectId: string, ano: number, mes: numb
       conversas.set(l.conversaId, c);
     }
   }
-
-  const resumo = resumirDirect([...conversas.values()], "conta").find((m) => m.ano === ano && m.mes === mes);
-  if (!resumo) return null;
-
-  const conta = await db.instagramAccount.findUnique({ where: { projectId }, select: { directDesde: true } });
-  const completo = !!conta?.directDesde && conta.directDesde <= inicio;
-  const dados = { ...resumo.dados, fonte: "api" as const, completo, arquivoAte: new Date().toISOString() };
-
-  const chave = { projectId_ano_mes_tipo: { projectId, ano, mes, tipo: "direct" } };
-  const atual = await db.dadosExportados.findUnique({ where: chave, select: { dados: true } });
-  if (!completo && comoDirect(atual?.dados)?.fonte === "arquivo") return comoDirect(atual?.dados);
-
-  await db.dadosExportados.upsert({
-    where: chave,
-    create: { projectId, ano, mes, tipo: "direct", dados: dados as Prisma.InputJsonValue },
-    update: { dados: dados as Prisma.InputJsonValue },
-  });
-  return comoDirect(dados);
+  return [...conversas.values()];
 }
 
 /** A passagem do cron (duas vezes por dia): todas as contas, e o resumo dos meses tocados. */

@@ -263,3 +263,40 @@ input[type="time"] {
     break-after: avoid;
   }
 }
+
+/* ============================================================================
+   Dashboard de resultados: A4 paisagem, escuro de ponta a ponta, igual à tela.
+   A margem da página é zero para o fundo cobrir a folha inteira; o respiro
+   vem do padding da folha, repetido em cada página pelo `clone`.
+   ========================================================================== */
+.folha-painel {
+  page: painel;
+}
+@page painel {
+  size: A4 landscape;
+  margin: 0;
+}
+@media print {
+  html:has(.folha-painel),
+  html:has(.folha-painel) body {
+    background: #15101a;
+  }
+  .folha-painel {
+    /* Um pouco menor que a tela: a leitura e a evolução cabem juntas na
+       segunda página e o PDF não sobra com folhas quase vazias. */
+    zoom: 0.86;
+    padding: 10mm 11mm;
+    background: #15101a;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .folha-painel .evitar-quebra,
+  .folha-painel tr {
+    break-inside: avoid;
+  }
+  .folha-painel .painel-titulo {
+    break-after: avoid;
+  }
+}

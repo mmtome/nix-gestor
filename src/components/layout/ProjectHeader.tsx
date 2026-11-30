@@ -29,6 +29,7 @@ const TABS = [
   { seg: "calendar", label: "Calendário" },
   { seg: "dashboard", label: "Painel" },
   { seg: "relatorio", label: "Relatório" },
+  { seg: "resultados", label: "Dashboard" },
 ];
 
 type Member = {
