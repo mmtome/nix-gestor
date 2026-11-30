@@ -9,8 +9,9 @@ import { montarPainel } from "@/lib/painelDados";
 import { MolduraPainel } from "@/components/painel/MolduraPainel";
 import { Painel } from "@/components/painel/Painel";
 
-/* A primeira abertura de um período faz dezenas de chamadas à Meta. */
-export const maxDuration = 60;
+/* A primeira abertura de um período faz dezenas de chamadas à Meta. As
+   leituras param sozinhas em ~50 s (painelDados); isto é a margem. */
+export const maxDuration = 90;
 
 export default async function ResultadosPage({
   params,
@@ -101,7 +102,7 @@ function Carregando() {
     <div aria-busy="true" aria-label="Carregando o dashboard">
       <div className={`${bloco} flex h-[150px] items-center gap-3 px-8 text-[13px] text-muted`}>
         <Loader2 className="h-4 w-4 animate-spin" /> Buscando os números na API da Meta… a primeira abertura de um
-        período leva alguns segundos.
+        período leva alguns segundos (até um minuto em períodos longos de contas grandes).
       </div>
       <div className="mt-10 grid animate-pulse gap-3 lg:grid-cols-4">
         <div className={`${bloco} h-[260px] lg:col-span-2 lg:row-span-2 lg:h-auto`} />

@@ -2,21 +2,22 @@ import "server-only";
 import { db } from "./db";
 import {
   buscar,
-  comentariosDosPosts,
+  CAMPOS_MIDIA,
+  comentariosDoPost,
   credencialDaConta,
   demografia,
   FATIA,
   formato,
   horariosOnline,
   metrica,
-  midiasDoPeriodo,
-  saldoDeSeguidores,
+  proxima,
   semRepetidos,
   tentar,
   total,
   type Credencial,
   type Media,
 } from "./insights";
+import type { ComentarioApi } from "./comunidade";
 import { resumirComentarios, resumirPosts } from "./comunidade";
 import { resumirDirect } from "./direct";
 import { conversasGuardadas } from "./directApi";
@@ -53,7 +54,25 @@ import {
      os stories em 24 h e só entrega as 20 últimas mensagens de cada conversa).
 
    Nada aqui lança: o que a Meta recusar vira aviso e o resto aparece.
+
+   PRAZO. A Vercel corta a função em `maxDuration` e a página cai inteira.
+   Conta grande num período longo (o ano todo, centenas de posts) passa
+   disso fácil, então cada parte tem hora para acabar: o que não chegou a
+   tempo fica de fora com aviso, e a folha sai com o resto.
    ========================================================================== */
+
+/** Até quando (ms desde o início) as leituras principais e os comentários podem ir. */
+const PRAZO_LEITURAS = 30_000;
+const PRAZO_COMENTARIOS = 40_000;
+
+/** `tentar` com hora para acabar: passou do prazo, vira erro "demorou demais". */
+function pedir<T>(f: () => Promise<T>, ate: number): Promise<{ v?: T; erro?: string }> {
+  let relogio: ReturnType<typeof setTimeout> | undefined;
+  const limite = new Promise<{ erro: string }>((ok) => {
+    relogio = setTimeout(() => ok({ erro: "a Meta demorou demais" }), Math.max(500, ate - Date.now()));
+  });
+  return Promise.race([tentar(f), limite]).finally(() => clearTimeout(relogio));
+}
 
 /** Métricas de conta pedidas juntas (uma chamada por fatia de 30 dias). */
 const BASICAS = [
@@ -101,7 +120,7 @@ async function totaisDaConta(cred: Credencial, since: number, until: number): Pr
   });
   if (juntas.v && Object.keys(juntas.v).length) return { t: juntas.v, falhas: [] };
 
-  const uma = await Promise.all(BASICAS.map((m) => tentar(() => total(cred, m, since, until))));
+  const uma = await Promise.all(BASICAS.map((m) => tentar(() => totalParalelo(cred, m, since, until))));
   const t: Totais = {};
   const falhas: string[] = [];
   BASICAS.forEach((m, i) => {
@@ -132,6 +151,66 @@ async function serieDiaria(cred: Credencial, nome: string, since: number, until:
     }
   }
   return dias;
+}
+
+/** `total` com as fatias de 30 dias pedidas ao mesmo tempo (no relatório elas vão uma a uma). */
+async function totalParalelo(cred: Credencial, nome: string, since: number, until: number, quebra?: string) {
+  const partes = await Promise.all(fatias(since, until).map(([de, ate]) => total(cred, nome, de, ate, quebra)));
+  const porDimensao: Record<string, number> = {};
+  for (const p of partes) {
+    for (const [k, v] of Object.entries(p.porDimensao)) porDimensao[k] = (porDimensao[k] ?? 0) + v;
+  }
+  return { valor: partes.reduce((s, p) => s + p.valor, 0), porDimensao };
+}
+
+/** Novos seguidores menos os que deixaram de seguir. */
+async function saldoParalelo(cred: Credencial, since: number, until: number) {
+  const t = await totalParalelo(cred, "follows_and_unfollows", since, until, "follow_type");
+  const ganhos = t.porDimensao.FOLLOWER ?? 0;
+  const perdidos = t.porDimensao.NON_FOLLOWER ?? 0;
+  return { ganhos, perdidos, saldo: ganhos - perdidos };
+}
+
+/**
+ * Posts do período e, se der tempo, os do período anterior (só para comparar
+ * contagens e médias). A lista da Meta vem do mais novo para o mais antigo:
+ * o período atual é lido enquanto houver prazo; o anterior, só se sobrar.
+ */
+async function midiasComPrazo(cred: Credencial, inicio: Date, inicioAnt: Date, prazo: number) {
+  let url = `${cred.igUserId}/media?fields=${CAMPOS_MIDIA}&limit=100`;
+  const midias: Media[] = [];
+  let atualCompleto = false;
+  let anteriorCompleto = false;
+  for (let pagina = 0; pagina < 40; pagina++) {
+    if (Date.now() > prazo) break;
+    const r = await buscar<{ data?: Media[]; paging?: { next?: string } }>(url, cred);
+    const lote = r.data ?? [];
+    midias.push(...lote);
+    const ultima = lote.at(-1)?.timestamp;
+    const maisAntiga = ultima ? new Date(ultima) : null;
+    if (!r.paging?.next || !maisAntiga || maisAntiga < inicioAnt) {
+      atualCompleto = anteriorCompleto = true;
+      break;
+    }
+    if (maisAntiga < inicio) atualCompleto = true;
+    url = proxima(r.paging.next);
+  }
+  return { midias, atualCompleto, anteriorCompleto };
+}
+
+/** Comentários dos posts, oito posts por vez, até o prazo. */
+async function comentariosComPrazo(cred: Credencial, posts: Media[], prazo: number) {
+  const todos: ComentarioApi[] = [];
+  let lidos = 0;
+  for (let i = 0; i < posts.length; i += 8) {
+    if (Date.now() > prazo) break;
+    const lote = posts.slice(i, i + 8);
+    const r = await pedir(() => Promise.all(lote.map((m) => comentariosDoPost(cred, m.id))), prazo);
+    if (!r.v) break;
+    for (const l of r.v) todos.push(...l);
+    lidos += lote.length;
+  }
+  return { todos, lidos };
 }
 
 const somaNoIntervalo = (dias: Map<string, number> | undefined, de: string, ate: string) => {
@@ -209,9 +288,14 @@ async function montar(projectId: string, periodo: Periodo): Promise<ResultadoPai
 
   const avisos: string[] = [];
 
+  const t0 = Date.now();
+  const prazo = t0 + PRAZO_LEITURAS;
+  const pede = <T,>(f: () => Promise<T>) => pedir(f, prazo);
+
   /* ------------------------------- perfil ------------------------------- */
-  const perfil = await tentar(() =>
-    buscar<{ followers_count?: number; username?: string }>(`${cred.igUserId}?fields=followers_count,username`, cred),
+  const perfil = await pedir(
+    () => buscar<{ followers_count?: number; username?: string }>(`${cred.igUserId}?fields=followers_count,username`, cred),
+    t0 + 15_000,
   );
   if (perfil.erro) return { ok: false, motivo: `A Meta recusou a leitura da conta: ${perfil.erro}` };
   const username = perfil.v?.username ?? conta.username;
@@ -239,27 +323,28 @@ async function montar(projectId: string, periodo: Periodo): Promise<ResultadoPai
     primeiroStory,
     conversas,
   ] = await Promise.all([
-    totaisDaConta(cred, since, until),
-    totaisDaConta(cred, sinceAnt, since),
-    tentar(() => total(cred, "website_clicks", since, until)),
-    tentar(() => total(cred, "website_clicks", sinceAnt, since)),
-    tentar(() => saldoDeSeguidores(cred, since, until)),
-    tentar(() => saldoDeSeguidores(cred, sinceAnt, since)),
+    pede(() => totaisDaConta(cred, since, until)),
+    pede(() => totaisDaConta(cred, sinceAnt, since)),
+    pede(() => totalParalelo(cred, "website_clicks", since, until)),
+    pede(() => totalParalelo(cred, "website_clicks", sinceAnt, since)),
+    pede(() => saldoParalelo(cred, since, until)),
+    pede(() => saldoParalelo(cred, sinceAnt, since)),
     until < agora - 3600
-      ? tentar(() => saldoDeSeguidores(cred, until, agora))
+      ? pede(() => saldoParalelo(cred, until, agora))
       : Promise.resolve({ v: { ganhos: 0, perdidos: 0, saldo: 0 }, erro: undefined }),
-    tentar(() => total(cred, "views", since, until, "media_product_type")),
-    tentar(() => serieDiaria(cred, "reach", since, until)),
-    tentar(() => serieDiaria(cred, "reach", sinceAnt, since)),
+    pede(() => totalParalelo(cred, "views", since, until, "media_product_type")),
+    pede(() => serieDiaria(cred, "reach", since, until)),
+    pede(() => serieDiaria(cred, "reach", sinceAnt, since)),
     // A Meta só dá novos seguidores por dia nos últimos 30 dias.
     until > trintaDiasAtras
-      ? tentar(() => serieDiaria(cred, "follower_count", Math.max(since, trintaDiasAtras), until))
+      ? pede(() => serieDiaria(cred, "follower_count", Math.max(since, trintaDiasAtras), until))
       : Promise.resolve({ v: undefined, erro: undefined }),
-    tentar(() => demografia(cred, "age")),
-    tentar(() => demografia(cred, "city")),
-    tentar(() => demografia(cred, "gender")),
-    tentar(() => horariosOnline(cred)),
-    tentar(() => midiasDoPeriodo(cred, inicioAnt, fim)),
+    pede(() => demografia(cred, "age")),
+    pede(() => demografia(cred, "city")),
+    pede(() => demografia(cred, "gender")),
+    pede(() => horariosOnline(cred)),
+    // A lista de posts para sozinha antes do prazo (e devolve o que leu); o `pede` é a rede.
+    pede(() => midiasComPrazo(cred, inicio, inicioAnt, prazo - 3_000)),
     db.storyColetado.findMany({
       where: { projectId, publicadoEm: { gte: inicioAnt, lt: fim } },
       select: { publicadoEm: true, views: true, reach: true, respostas: true, interacoes: true, compartilhamentos: true },
@@ -268,7 +353,11 @@ async function montar(projectId: string, periodo: Periodo): Promise<ResultadoPai
     conversasGuardadas(projectId, inicioAnt, fim).catch(() => []),
   ]);
 
-  if (totAtual.falhas.length) avisos.push(`A Meta não deu ${totAtual.falhas.join(", ")} para o período.`);
+  const vazio = { t: {} as Totais, falhas: [] as string[] };
+  const tAtual = totAtual.v ?? vazio;
+  const tAnt = totAnt.v ?? vazio;
+  if (totAtual.erro) avisos.push(`Totais da conta não vieram da API (${totAtual.erro}).`);
+  else if (tAtual.falhas.length) avisos.push(`A Meta não deu ${tAtual.falhas.join(", ")} para o período.`);
   if (until - since > FATIA) {
     avisos.push(
       "Alcance e contas engajadas: a Meta só tira as repetições dentro de 30 dias, então em períodos maiores as fatias de 30 dias são somadas.",
@@ -279,7 +368,15 @@ async function montar(projectId: string, periodo: Periodo): Promise<ResultadoPai
   if (midias.erro) avisos.push(`Posts não vieram da API (${midias.erro}).`);
 
   /* -------------------------------- posts -------------------------------- */
-  const todas = midias.v ?? [];
+  const todas = midias.v?.midias ?? [];
+  const temAnterior = !!midias.v?.anteriorCompleto;
+  if (midias.v && !midias.v.atualCompleto) {
+    avisos.push(
+      "Posts: a conta tem posts demais para ler a tempo neste período; entraram só os mais recentes. Escolha um período menor para ver todos.",
+    );
+  } else if (midias.v && !temAnterior) {
+    avisos.push("Posts do período anterior não deram tempo de ler: contagens e médias por post ficam sem comparação.");
+  }
   const noAtual = todas.filter((m) => m.timestamp && new Date(m.timestamp) >= inicio && new Date(m.timestamp) < fim);
   const noAnterior = todas.filter((m) => m.timestamp && new Date(m.timestamp) >= inicioAnt && new Date(m.timestamp) < inicio);
   const { repetidos } = semRepetidos(noAtual);
@@ -325,7 +422,10 @@ async function montar(projectId: string, periodo: Periodo): Promise<ResultadoPai
   };
   const pa = contar(noAtual);
   const pb = contar(noAnterior);
-  const temPosts = !midias.erro;
+  // Lista cortada pelo prazo: contagens e médias sairiam erradas, então ficam em branco.
+  const temPosts = !!midias.v?.atualCompleto;
+  /** Número do período anterior que sai dos posts: só com o anterior lido inteiro. */
+  const doAnterior = <T,>(v: T) => (temPosts && temAnterior ? v : null);
 
   /* ------------------------------- stories ------------------------------- */
   const stAtual = storiesDb.filter((s) => s.publicadoEm >= inicio);
@@ -383,8 +483,8 @@ async function montar(projectId: string, periodo: Periodo): Promise<ResultadoPai
   if (saldo.erro) avisos.push(`Saldo de seguidores não veio da API (${saldo.erro}).`);
 
   /* --------------------------------- KPIs -------------------------------- */
-  const ta = totAtual.t;
-  const tb = totAnt.t;
+  const ta = tAtual.t;
+  const tb = tAnt.t;
   const ou = (v: number | undefined, alt: number | null) => (v !== undefined ? v : alt);
   const par = (atual: number | null | undefined, ant: number | null | undefined): Par => ({
     atual: atual ?? null,
@@ -395,9 +495,9 @@ async function montar(projectId: string, periodo: Periodo): Promise<ResultadoPai
 
   // Sem a métrica de conta, os totais saem da soma dos posts — como no relatório.
   const views = ou(ta.views, temPosts ? pa.views : null);
-  const viewsAnt = ou(tb.views, temPosts ? pb.views : null);
+  const viewsAnt = ou(tb.views, doAnterior(pb.views));
   const inter = ou(ta.total_interactions, temPosts ? pa.inter : null);
-  const interAnt = ou(tb.total_interactions, temPosts ? pb.inter : null);
+  const interAnt = ou(tb.total_interactions, doAnterior(pb.inter));
   const engajadas = ta.accounts_engaged ?? null;
   const engajadasAnt = tb.accounts_engaged ?? null;
 
@@ -407,10 +507,10 @@ async function montar(projectId: string, periodo: Periodo): Promise<ResultadoPai
     alcance: par(ta.reach, tb.reach),
     engajadas: par(engajadas, engajadasAnt),
     interacoes: par(inter, interAnt),
-    curtidas: par(ou(ta.likes, temPosts ? pa.curtidas : null), ou(tb.likes, temPosts ? pb.curtidas : null)),
-    comentarios: par(ou(ta.comments, temPosts ? pa.comentarios : null), ou(tb.comments, temPosts ? pb.comentarios : null)),
-    compartilhamentos: par(ou(ta.shares, temPosts ? pa.shares : null), ou(tb.shares, temPosts ? pb.shares : null)),
-    salvos: par(ou(ta.saves, temPosts ? pa.saved : null), ou(tb.saves, temPosts ? pb.saved : null)),
+    curtidas: par(ou(ta.likes, temPosts ? pa.curtidas : null), ou(tb.likes, doAnterior(pb.curtidas))),
+    comentarios: par(ou(ta.comments, temPosts ? pa.comentarios : null), ou(tb.comments, doAnterior(pb.comentarios))),
+    compartilhamentos: par(ou(ta.shares, temPosts ? pa.shares : null), ou(tb.shares, doAnterior(pb.shares))),
+    salvos: par(ou(ta.saves, temPosts ? pa.saved : null), ou(tb.saves, doAnterior(pb.saved))),
     respostasStories: par(ta.replies, tb.replies),
     cliquesLink: par(cliques.v?.valor, cliquesAnt.v?.valor),
     taxaEngajamento: par(
@@ -428,13 +528,13 @@ async function montar(projectId: string, periodo: Periodo): Promise<ResultadoPai
         ? (saldoAnt.v.saldo / (inicioSeg - saldoAnt.v.saldo)) * 100
         : null,
     ),
-    posts: par(temPosts ? pa.posts : null, temPosts ? pb.posts : null),
-    reels: par(temPosts ? pa.reels : null, temPosts ? pb.reels : null),
-    carrosseis: par(temPosts ? pa.carrosseis : null, temPosts ? pb.carrosseis : null),
-    fotos: par(temPosts ? pa.fotos : null, temPosts ? pb.fotos : null),
-    mediaViewPost: par(pa.mediaViewPost, pb.mediaViewPost),
-    mediaInterPost: par(pa.mediaInterPost, pb.mediaInterPost),
-    mediaViewReels: par(pa.mediaViewReels, pb.mediaViewReels),
+    posts: par(temPosts ? pa.posts : null, doAnterior(pb.posts)),
+    reels: par(temPosts ? pa.reels : null, doAnterior(pb.reels)),
+    carrosseis: par(temPosts ? pa.carrosseis : null, doAnterior(pb.carrosseis)),
+    fotos: par(temPosts ? pa.fotos : null, doAnterior(pb.fotos)),
+    mediaViewPost: par(pa.mediaViewPost, doAnterior(pb.mediaViewPost)),
+    mediaInterPost: par(pa.mediaInterPost, doAnterior(pb.mediaInterPost)),
+    mediaViewReels: par(pa.mediaViewReels, doAnterior(pb.mediaViewReels)),
     stories: par(coletaDesde ? stAtual.length : null, coletaDesde && coletaDesde <= anterior.de ? stAnt.length : null),
     mediaViewStories: par(
       media(somaSt(stAtual, "views"), stAtual.length),
@@ -487,16 +587,22 @@ async function montar(projectId: string, periodo: Periodo): Promise<ResultadoPai
   );
   const formatoTop = porPost.formatos[0]?.rotulo ?? null;
 
-  // Comentários custam uma chamada por post: lemos os 60 posts mais comentados.
-  const LIMITE_COMENTARIOS = 60;
-  const paraLer = [...noAtual].sort((a, b) => (b.comments_count ?? 0) - (a.comments_count ?? 0)).slice(0, LIMITE_COMENTARIOS);
+  // Comentários custam uma chamada (ou mais) por post: os 60 posts mais
+  // comentados, até o prazo. O que não deu tempo fica de fora com aviso.
+  const paraLer = [...noAtual]
+    .filter((m) => (m.comments_count ?? 0) > 0)
+    .sort((a, b) => (b.comments_count ?? 0) - (a.comments_count ?? 0))
+    .slice(0, 60);
   let comunidade: DadosPainel["comunidade"] = null;
-  if (paraLer.some((m) => (m.comments_count ?? 0) > 0)) {
-    const c = await tentar(() => comentariosDosPosts(cred, paraLer.filter((m) => (m.comments_count ?? 0) > 0)));
-    if (c.v) {
-      comunidade = { ...resumirComentarios(c.v, username), postsLidos: paraLer.length, postsNoPeriodo: noAtual.length };
+  if (paraLer.length) {
+    const c = await comentariosComPrazo(cred, paraLer, t0 + PRAZO_COMENTARIOS);
+    if (c.lidos) {
+      comunidade = { ...resumirComentarios(c.todos, username), postsLidos: c.lidos, postsNoPeriodo: noAtual.length };
+      if (c.lidos < paraLer.length) {
+        avisos.push(`Comunidade: deu tempo de ler os comentários de ${c.lidos} dos ${paraLer.length} posts mais comentados.`);
+      }
     } else {
-      avisos.push(`Comentários não vieram da API (${c.erro}).`);
+      avisos.push("Comentários não vieram da API a tempo: a seção de comunidade ficou de fora.");
     }
   }
 

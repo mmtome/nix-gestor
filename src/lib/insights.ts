@@ -261,11 +261,12 @@ export type Media = {
 
 /** As mídias publicadas na janela. A listagem vem da mais nova para a mais
     antiga: paginamos até passar do início e paramos. */
+export const CAMPOS_MIDIA =
+  "id,caption,media_type,media_product_type,timestamp,permalink,like_count,comments_count" +
+  ",insights.metric(views,shares,saved,total_interactions)";
+
 export async function midiasDoPeriodo(cred: Credencial, inicio: Date, fim: Date): Promise<Media[]> {
-  const campos =
-    "id,caption,media_type,media_product_type,timestamp,permalink,like_count,comments_count" +
-    ",insights.metric(views,shares,saved,total_interactions)";
-  let url = `${cred.igUserId}/media?fields=${campos}&limit=100`;
+  let url = `${cred.igUserId}/media?fields=${CAMPOS_MIDIA}&limit=100`;
   const midias: Media[] = [];
 
   for (let pagina = 0; pagina < 30; pagina++) {
@@ -293,7 +294,7 @@ export function proxima(next: string) {
 }
 
 /** Comentários de um post, com as respostas — para saber quais a conta respondeu. */
-async function comentariosDoPost(cred: Credencial, mediaId: string) {
+export async function comentariosDoPost(cred: Credencial, mediaId: string) {
   let url = `${mediaId}/comments?fields=id,text,username,timestamp,like_count,replies{username,timestamp}&limit=50`;
   const todos: ComentarioApi[] = [];
   for (let pagina = 0; pagina < 20; pagina++) {
