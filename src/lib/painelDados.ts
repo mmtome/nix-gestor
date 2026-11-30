@@ -358,6 +358,11 @@ async function montar(projectId: string, periodo: Periodo): Promise<ResultadoPai
   const tAnt = totAnt.v ?? vazio;
   if (totAtual.erro) avisos.push(`Totais da conta não vieram da API (${totAtual.erro}).`);
   else if (tAtual.falhas.length) avisos.push(`A Meta não deu ${tAtual.falhas.join(", ")} para o período.`);
+  if (sinceAnt < agora - 365 * 86400) {
+    avisos.push(
+      "O período anterior começa há mais de um ano. A Meta guarda parte das métricas da conta por menos tempo: variações muito grandes podem ser falta de dado antigo, e não crescimento.",
+    );
+  }
   if (until - since > FATIA) {
     avisos.push(
       "Alcance e contas engajadas: a Meta só tira as repetições dentro de 30 dias, então em períodos maiores as fatias de 30 dias são somadas.",
@@ -484,48 +489,58 @@ async function montar(projectId: string, periodo: Periodo): Promise<ResultadoPai
 
   /* --------------------------------- KPIs -------------------------------- */
   const ta = tAtual.t;
-  const tb = tAnt.t;
-  const ou = (v: number | undefined, alt: number | null) => (v !== undefined ? v : alt);
+  // No período anterior, zero é "a Meta não tem": ela guarda parte das métricas
+  // de conta por menos tempo e devolve 0 (ou só um pedaço) para datas antigas.
+  const tb: Totais = Object.fromEntries(Object.entries(tAnt.t).filter(([, v]) => v > 0));
   const par = (atual: number | null | undefined, ant: number | null | undefined): Par => ({
     atual: atual ?? null,
     anterior: ant ?? null,
   });
+  /**
+   * Os dois lados na mesma base: com a métrica de conta, ela nos dois períodos;
+   * sem ela, a soma dos posts nos dois (como no relatório). Nunca conta de um
+   * lado e posts do outro — a variação sairia inventada.
+   */
+  const mesmaBase = (contaAtual: number | undefined, contaAnt: number | undefined, postsAtual: number, postsAnt: number) =>
+    contaAtual !== undefined
+      ? par(contaAtual, contaAnt)
+      : par(temPosts ? postsAtual : null, doAnterior(postsAnt));
   const razao = (a: number | null | undefined, b: number | null | undefined, x = 1) =>
     a !== null && a !== undefined && b ? (a / b) * x : null;
 
-  // Sem a métrica de conta, os totais saem da soma dos posts — como no relatório.
-  const views = ou(ta.views, temPosts ? pa.views : null);
-  const viewsAnt = ou(tb.views, doAnterior(pb.views));
-  const inter = ou(ta.total_interactions, temPosts ? pa.inter : null);
-  const interAnt = ou(tb.total_interactions, doAnterior(pb.inter));
-  const engajadas = ta.accounts_engaged ?? null;
-  const engajadasAnt = tb.accounts_engaged ?? null;
+  const pViews = mesmaBase(ta.views, tb.views, pa.views, pb.views);
+  const pInter = mesmaBase(ta.total_interactions, tb.total_interactions, pa.inter, pb.inter);
+  // Engajamento: contas engajadas ÷ alcance; sem elas, interações ÷ alcance — a mesma conta dos dois lados.
+  const pEngaj =
+    ta.accounts_engaged !== undefined
+      ? par(razao(ta.accounts_engaged, ta.reach, 100), razao(tb.accounts_engaged, tb.reach, 100))
+      : par(razao(pInter.atual, ta.reach, 100), razao(pInter.anterior, tb.reach, 100));
+
+  // Sem nenhum seguidor ganho nem perdido no anterior, é falta de dado, não um mês parado.
+  const sAnt = saldoAnt.v && (saldoAnt.v.ganhos || saldoAnt.v.perdidos) ? saldoAnt.v : undefined;
 
   const k = Object.fromEntries(CHAVES_KPI.map((c) => [c, par(null, null)])) as Record<ChaveKpi, Par>;
   Object.assign(k, {
-    visualizacoes: par(views, viewsAnt),
+    visualizacoes: pViews,
     alcance: par(ta.reach, tb.reach),
-    engajadas: par(engajadas, engajadasAnt),
-    interacoes: par(inter, interAnt),
-    curtidas: par(ou(ta.likes, temPosts ? pa.curtidas : null), ou(tb.likes, doAnterior(pb.curtidas))),
-    comentarios: par(ou(ta.comments, temPosts ? pa.comentarios : null), ou(tb.comments, doAnterior(pb.comentarios))),
-    compartilhamentos: par(ou(ta.shares, temPosts ? pa.shares : null), ou(tb.shares, doAnterior(pb.shares))),
-    salvos: par(ou(ta.saves, temPosts ? pa.saved : null), ou(tb.saves, doAnterior(pb.saved))),
+    engajadas: par(ta.accounts_engaged, tb.accounts_engaged),
+    interacoes: pInter,
+    curtidas: mesmaBase(ta.likes, tb.likes, pa.curtidas, pb.curtidas),
+    comentarios: mesmaBase(ta.comments, tb.comments, pa.comentarios, pb.comentarios),
+    compartilhamentos: mesmaBase(ta.shares, tb.shares, pa.shares, pb.shares),
+    salvos: mesmaBase(ta.saves, tb.saves, pa.saved, pb.saved),
     respostasStories: par(ta.replies, tb.replies),
-    cliquesLink: par(cliques.v?.valor, cliquesAnt.v?.valor),
-    taxaEngajamento: par(
-      razao(engajadas ?? inter, ta.reach, 100),
-      razao(engajadasAnt ?? interAnt, tb.reach, 100),
-    ),
-    frequencia: par(razao(views, ta.reach), razao(viewsAnt, tb.reach)),
+    cliquesLink: par(cliques.v?.valor, cliquesAnt.v?.valor || null),
+    taxaEngajamento: pEngaj,
+    frequencia: par(razao(pViews.atual, ta.reach), razao(pViews.anterior, tb.reach)),
     seguidoresFim: par(fimSeg, inicioSeg),
-    saldo: par(saldo.v?.saldo, saldoAnt.v?.saldo),
-    ganhos: par(saldo.v?.ganhos, saldoAnt.v?.ganhos),
-    perdidos: par(saldo.v?.perdidos, saldoAnt.v?.perdidos),
+    saldo: par(saldo.v?.saldo, sAnt?.saldo),
+    ganhos: par(saldo.v?.ganhos, sAnt?.ganhos),
+    perdidos: par(saldo.v?.perdidos, sAnt?.perdidos),
     crescimento: par(
       inicioSeg && saldo.v ? (saldo.v.saldo / inicioSeg) * 100 : null,
-      inicioSeg && saldoAnt.v && inicioSeg - saldoAnt.v.saldo > 0
-        ? (saldoAnt.v.saldo / (inicioSeg - saldoAnt.v.saldo)) * 100
+      inicioSeg && sAnt && inicioSeg - sAnt.saldo > 0
+        ? (sAnt.saldo / (inicioSeg - sAnt.saldo)) * 100
         : null,
     ),
     posts: par(temPosts ? pa.posts : null, doAnterior(pb.posts)),
