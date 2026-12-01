@@ -415,6 +415,61 @@ export async function conectarWhatsappSac(): Promise<Resultado<EstadoWhatsapp>> 
   }
 }
 
+/** "Conectar com número de telefone": só dígitos, com 55 e DDD. */
+function numeroParaCodigo(bruto: string) {
+  let n = bruto.replace(/\D/g, "");
+  if (n.length === 10 || n.length === 11) n = `55${n}`; // DDD + número, sem o país
+  if (n.length < 12 || n.length > 13) throw new Error("Digite o número com DDD, por exemplo 34 3332-7118.");
+  return n;
+}
+
+/**
+ * Conexão pelo código de 8 letras em vez do QR. Se houver um QR em andamento,
+ * ele é cancelado antes: a Evolution só aceita o número com a instância fechada.
+ */
+export async function codigoWhatsappSac(numero: string): Promise<Resultado<EstadoWhatsapp & { codigo: string | null }>> {
+  try {
+    await requireAdmin();
+    const n = numeroParaCodigo(numero);
+    const config = await lerConfig();
+    const c = credenciais(config);
+    if (!c) return { ok: true, estado: "sem-config", qr: null, codigo: null };
+    await prepararInstancia(c, await urlDoWebhook(config.webhookToken));
+    let estado = await estadoConexao(c);
+    if (estado === "open") return { ok: true, estado, qr: null, codigo: null };
+    if (estado === "connecting") {
+      await desconectar(c).catch(() => {});
+      for (let i = 0; i < 8 && estado === "connecting"; i++) {
+        await new Promise((r) => setTimeout(r, 1_000));
+        estado = await estadoConexao(c);
+      }
+      if (estado === "connecting") {
+        throw new Error("Ainda há um QR code em andamento. Espere um minuto e gere o código de novo.");
+      }
+    }
+    const r = await qrCode(c, n);
+    if (r.conectado) return { ok: true, estado: "open", qr: null, codigo: null };
+    return { ok: true, estado: "connecting", qr: null, codigo: r.codigo };
+  } catch (e) {
+    return erro(e);
+  }
+}
+
+/** O código atual (ele muda a cada ~45 s). Nunca inicia uma tentativa nova. */
+export async function codigoAtualWhatsappSac(): Promise<Resultado<{ estado: EstadoConexao | "sem-config"; codigo: string | null }>> {
+  try {
+    await requireAdmin();
+    const c = credenciais(await lerConfig());
+    if (!c) return { ok: true, estado: "sem-config", codigo: null };
+    const estado = await estadoConexao(c);
+    if (estado !== "connecting") return { ok: true, estado, codigo: null };
+    const r = await qrCode(c);
+    return r.conectado ? { ok: true, estado: "open", codigo: null } : { ok: true, estado, codigo: r.codigo };
+  } catch (e) {
+    return erro(e);
+  }
+}
+
 export async function estadoWhatsappSac(): Promise<Resultado<EstadoWhatsapp>> {
   try {
     await requireUser();

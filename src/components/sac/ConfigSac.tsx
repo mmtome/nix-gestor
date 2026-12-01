@@ -7,6 +7,8 @@ import { fmtTZ } from "@/lib/dates";
 import { NOME_TIPO, type TagSac, type TipoTag } from "@/lib/sac/tipos";
 import {
   cadastrarTagSac,
+  codigoAtualWhatsappSac,
+  codigoWhatsappSac,
   conectarWhatsappSac,
   desconectarWhatsappSac,
   estadoWhatsappSac,
@@ -254,6 +256,11 @@ function ConexaoWhatsapp({ inicial }: { inicial: Conexao }) {
   const [msg, setMsg] = useState<{ tom: "ok" | "erro"; texto: string } | null>(null);
   const [pendente, start] = useTransition();
   const tentativas = useRef(0);
+  // Conexão pelo código de 8 letras ("Conectar com número de telefone").
+  const [numero, setNumero] = useState("");
+  const [comCodigo, setComCodigo] = useState(false);
+  const [codigo, setCodigo] = useState<string | null>(null);
+  const voltasCodigo = useRef(0);
 
   const aplicar = useCallback((r: Awaited<ReturnType<typeof estadoWhatsappSac>>) => {
     if (!r.ok) {
@@ -294,18 +301,72 @@ function ConexaoWhatsapp({ inicial }: { inicial: Conexao }) {
     };
   }, [qr, consultar, router]);
 
+  // Com o código na tela: a cada 4 s pega o código atual (ele muda a cada ~45 s)
+  // e vê se conectou. Desiste depois de 5 minutos.
+  useEffect(() => {
+    if (!comCodigo) return;
+    const parar = (texto: string, tom: "ok" | "erro") => {
+      setComCodigo(false);
+      setCodigo(null);
+      setMsg({ tom, texto });
+    };
+    const t = setInterval(async () => {
+      if (++voltasCodigo.current > 75) return parar("O código expirou. Clique em Gerar código de novo.", "erro");
+      const r = await codigoAtualWhatsappSac();
+      if (!r.ok) return;
+      setEstado(r.estado);
+      if (r.estado === "open") {
+        parar("WhatsApp conectado. Agora escolha o grupo do SAC abaixo.", "ok");
+        router.refresh();
+      } else if (r.estado !== "connecting") {
+        parar("A tentativa terminou sem conectar. Clique em Gerar código de novo.", "erro");
+      } else if (r.codigo) {
+        setCodigo(r.codigo);
+      }
+    }, 4_000);
+    return () => clearInterval(t);
+  }, [comCodigo, router]);
+
+  async function salvarConexao() {
+    if (inicial.pelaVercel) return true;
+    const s = await salvarConexaoSac({ url, chave, instancia });
+    if (!s.ok) {
+      setMsg({ tom: "erro", texto: s.erro });
+      return false;
+    }
+    setChave("");
+    return true;
+  }
+
+  function gerarCodigo() {
+    setMsg(null);
+    start(async () => {
+      if (!(await salvarConexao())) return;
+      const r = await codigoWhatsappSac(numero);
+      if (!r.ok) return setMsg({ tom: "erro", texto: r.erro });
+      setEstado(r.estado);
+      setQr(null);
+      if (r.estado === "open") {
+        setMsg({ tom: "ok", texto: "Já está conectado." });
+        return;
+      }
+      voltasCodigo.current = 0;
+      setCodigo(r.codigo);
+      setComCodigo(true);
+      router.refresh();
+    });
+  }
+
   function salvarEConectar() {
     setMsg(null);
     start(async () => {
-      if (!inicial.pelaVercel) {
-        const s = await salvarConexaoSac({ url, chave, instancia });
-        if (!s.ok) return setMsg({ tom: "erro", texto: s.erro });
-        setChave("");
-      }
+      if (!(await salvarConexao())) return;
       const r = await conectarWhatsappSac();
       if (!r.ok) return setMsg({ tom: "erro", texto: r.erro });
       setEstado(r.estado);
       tentativas.current = 0;
+      setComCodigo(false);
+      setCodigo(null);
       setQr(r.qr);
       if (r.estado === "open") setMsg({ tom: "ok", texto: "Já está conectado. Webhook e ajustes reaplicados." });
       else if (r.aviso) setMsg({ tom: "erro", texto: r.aviso });
@@ -391,7 +452,59 @@ function ConexaoWhatsapp({ inicial }: { inicial: Conexao }) {
         </button>
       </div>
 
+      {estado !== "open" && (
+        <div className="mt-3 flex flex-wrap items-end gap-2 text-[12.5px]">
+          <label className="block">
+            <span className="mb-1 block text-[11px] text-faint">
+              Ou conecte com código, sem QR: número do SAC com DDD
+            </span>
+            <input
+              value={numero}
+              onChange={(e) => setNumero(e.target.value)}
+              placeholder="34 3332-7118"
+              inputMode="tel"
+              className="field w-52 text-[12.5px]!"
+            />
+          </label>
+          <button
+            onClick={gerarCodigo}
+            disabled={
+              pendente ||
+              numero.replace(/\D/g, "").length < 10 ||
+              (!inicial.pelaVercel && (!url || (!chave && !inicial.temChave)))
+            }
+            className="btn-ghost py-1.5 text-[12.5px]"
+          >
+            Gerar código
+          </button>
+        </div>
+      )}
+
       {msg && <p className={`mt-2 text-[12px] ${msg.tom === "ok" ? "text-ok" : "text-warn"}`}>{msg.texto}</p>}
+
+      {comCodigo && (
+        <div className="mt-4 flex flex-wrap items-center gap-6 rounded-lg border border-line bg-surface/50 p-4">
+          <div>
+            <p className="text-[11px] uppercase tracking-wide text-faint">Código para o WhatsApp</p>
+            <p className="mt-1 font-mono text-[34px] font-semibold tracking-[0.18em] text-text" aria-live="polite">
+              {codigo ? `${codigo.slice(0, 4)}-${codigo.slice(4)}` : "gerando…"}
+            </p>
+          </div>
+          <ol className="list-decimal space-y-1 pl-4 text-[12.5px] text-dim">
+            <li>
+              No celular do <b className="text-text">número do SAC</b>: WhatsApp → ⋮ (ou Configurações) →{" "}
+              <b className="text-text">Aparelhos conectados</b> → <b className="text-text">Conectar aparelho</b>.
+            </li>
+            <li>
+              Embaixo do leitor de QR, toque em <b className="text-text">Conectar com número de telefone</b>.
+            </li>
+            <li>Digite o código ao lado.</li>
+            <li className="text-faint">
+              O código muda sozinho a cada ~45 s: digite sempre o que estiver na tela. Esta tela percebe quando conectar.
+            </li>
+          </ol>
+        </div>
+      )}
 
       {qr && (
         <div className="mt-4 flex flex-wrap items-center gap-5 rounded-lg border border-line bg-surface/50 p-4">

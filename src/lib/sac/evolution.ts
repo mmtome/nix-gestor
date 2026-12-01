@@ -116,19 +116,28 @@ export async function prepararInstancia(c: CredenciaisEvolution, webhookUrl: str
   });
 }
 
-/** QR code para conectar o número (ou aviso de que já está conectado). */
-export async function qrCode(
-  c: CredenciaisEvolution,
-): Promise<{ conectado: true } | { conectado: false; imagem: string | null }> {
-  const r = await chamar<{ base64?: string; instance?: { state?: string } }>(
+export type Pareamento = { conectado: true } | { conectado: false; imagem: string | null; codigo: string | null };
+
+/**
+ * QR code para conectar o número (ou aviso de que já está conectado).
+ *
+ * Com `numero` (só dígitos, com 55 e DDD), a Evolution também gera o código de
+ * 8 letras do "Conectar com número de telefone" do WhatsApp. Na v2.3.7 o
+ * número só vale quando a instância está fechada ("close"); com uma tentativa
+ * em andamento ela devolve o QR/código atual e ignora o número. O código muda
+ * a cada QR novo (~45 s).
+ */
+export async function qrCode(c: CredenciaisEvolution, numero?: string): Promise<Pareamento> {
+  const q = numero ? `?number=${encodeURIComponent(numero)}` : "";
+  const r = await chamar<{ base64?: string; pairingCode?: string | null; instance?: { state?: string } }>(
     c,
     "GET",
-    `/instance/connect/${inst(c)}`,
+    `/instance/connect/${inst(c)}${q}`,
     undefined,
     30_000,
   );
   if (r?.instance?.state === "open") return { conectado: true };
-  return { conectado: false, imagem: r?.base64 ?? null };
+  return { conectado: false, imagem: r?.base64 ?? null, codigo: r?.pairingCode ?? null };
 }
 
 export async function desconectar(c: CredenciaisEvolution) {
