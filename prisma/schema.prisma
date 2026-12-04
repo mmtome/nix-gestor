@@ -610,3 +610,43 @@ model SacVisto {
   vistoEm DateTime @default(now())
   total   Int      @default(1)
 }
+
+/* ============================================================================
+   Aba Equipamentos: o inventário da NIX e quem pegou cada item emprestado.
+   ========================================================================== */
+
+/// numero = etiqueta física (Nº 01, Nº 02…); nunca é reaproveitado.
+/// fotoKey = storageKey do lib/storage (Blob privado), servida por /api/equipamentos/[id]/foto.
+model Equipamento {
+  id            String   @id @default(cuid())
+  numero        Int      @unique @default(autoincrement())
+  nome          String
+  especificacao String   @default("")
+  fotoKey       String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  emprestimos Emprestimo[]
+}
+
+/// Datas guardadas ao meio-dia de Brasília (o dia é o que importa).
+/// devolvidoEm nulo = o equipamento ainda está com a pessoa.
+model Emprestimo {
+  id            String    @id @default(cuid())
+  equipamentoId String
+  pessoa        String
+  retiradaEm    DateTime
+  previstaEm    DateTime?
+  devolvidoEm   DateTime?
+  observacao    String    @default("")
+  obsDevolucao  String    @default("")
+  registradoPor String?
+  devolucaoPor  String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  equipamento Equipamento @relation(fields: [equipamentoId], references: [id], onDelete: Cascade)
+
+  @@index([equipamentoId, devolvidoEm])
+  @@index([retiradaEm])
+}
