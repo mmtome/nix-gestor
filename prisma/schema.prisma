@@ -70,17 +70,18 @@ model Project {
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
-  members    ProjectMember[]
-  sections   Section[]
-  tasks      TaskProject[]
-  tags       Tag[]
-  viewPrefs  ViewPreference[]
-  templates  SubtaskTemplate[]
-  instagram  InstagramAccount?
-  relatorios RelatorioMensal[]
-  stories    StoryColetado[]
-  direct     MensagemDirect[]
-  exportados DadosExportados[]
+  members       ProjectMember[]
+  sections      Section[]
+  tasks         TaskProject[]
+  tags          Tag[]
+  viewPrefs     ViewPreference[]
+  templates     SubtaskTemplate[]
+  instagram     InstagramAccount?
+  relatorios    RelatorioMensal[]
+  stories       StoryColetado[]
+  direct        MensagemDirect[]
+  exportados    DadosExportados[]
+  asanaProjetos AsanaProjeto[]
 }
 
 model ProjectMember {
@@ -131,6 +132,7 @@ model Task {
    * --- publicação automática no Instagram -------------------------------
    */
   /**
+   * /**
    * /**
    * /**
    * /* O check de aprovação é a única ação manual: a partir dele, o post sobe
@@ -611,9 +613,11 @@ model SacVisto {
   total   Int      @default(1)
 }
 
-/* ============================================================================
-   Aba Equipamentos: o inventário da NIX e quem pegou cada item emprestado.
-   ========================================================================== */
+/**
+ * ============================================================================
+ * Aba Equipamentos: o inventário da NIX e quem pegou cada item emprestado.
+ * ==========================================================================
+ */
 
 /// numero = etiqueta física (Nº 01, Nº 02…); nunca é reaproveitado.
 /// fotoKey = storageKey do lib/storage (Blob privado), servida por /api/equipamentos/[id]/foto.
@@ -649,4 +653,36 @@ model Emprestimo {
 
   @@index([equipamentoId, devolvidoEm])
   @@index([retiradaEm])
+}
+
+/**
+ * ============================================================================
+ * Aba Asana: métricas de produção (peças, etapas, atrasos) lidas na API do Asana.
+ * ==========================================================================
+ */
+
+/// Uma linha só (id "asana"). token = token pessoal do Asana, cifrado (c1:…).
+/// ASANA_TOKEN no ambiente vale mais que o salvo aqui.
+model AsanaConfig {
+  id            String   @id @default("asana")
+  token         String?
+  workspaceGid  String?
+  workspaceNome String?
+  /// Nome, no Asana, de quem é o token.
+  conta         String?
+  conectadoPor  String?
+  atualizadoEm  DateTime @updatedAt
+}
+
+/// Projetos do Asana que alimentam a aba Asana de um projeto do gestor.
+model AsanaProjeto {
+  id        String   @id @default(cuid())
+  projectId String
+  gid       String
+  nome      String
+  criadoEm  DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, gid])
 }

@@ -546,8 +546,19 @@ export function ColunasEmPar({
 
 export type ItemBarra = { rotulo: string; valor: number; texto?: string; nota?: string };
 
-export function BarrasH({ itens, cor = SERIE[0], formatar = numero }: { itens: ItemBarra[]; cor?: string; formatar?: Formatar }) {
-  const max = Math.max(...itens.map((i) => i.valor), 1);
+export function BarrasH({
+  itens,
+  cor = SERIE[0],
+  formatar = numero,
+  maximo,
+}: {
+  itens: ItemBarra[];
+  cor?: string;
+  formatar?: Formatar;
+  /** Escala fixa (100 para porcentagens); sem ela, a maior barra enche a linha. */
+  maximo?: number;
+}) {
+  const max = maximo ?? Math.max(...itens.map((i) => i.valor), 1);
   if (!itens.length) return null;
   return (
     <ul className="flex flex-col gap-2.5">

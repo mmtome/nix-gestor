@@ -8,7 +8,7 @@
     "postinstall": "prisma generate",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test \"src/lib/sac/*.test.ts\" src/lib/painel.test.ts src/lib/equipamentos.test.ts",
+    "test": "node --test \"src/lib/sac/*.test.ts\" src/lib/painel.test.ts src/lib/equipamentos.test.ts src/lib/asana/metricas.test.ts",
     "db:migrate": "prisma migrate dev",
     "db:push": "prisma push",
     "db:studio": "prisma studio",

@@ -26,12 +26,21 @@ export function MolduraPainel({
   ajuste,
   projeto,
   podeExportar,
+  fonte = "na API da Meta",
+  tituloPdf = "Dashboard",
+  limitarHistorico = true,
   children,
 }: {
   periodo: Periodo;
   ajuste?: string;
   projeto: string;
   podeExportar: boolean;
+  /** "Buscando {fonte}…" */
+  fonte?: string;
+  /** Começo do nome do arquivo PDF. */
+  tituloPdf?: string;
+  /** A Meta só guarda 2 anos; outras fontes não têm esse limite. */
+  limitarHistorico?: boolean;
   children: React.ReactNode;
 }) {
   const router = useRouter();
@@ -65,7 +74,7 @@ export function MolduraPainel({
   function exportar() {
     // O Chrome usa o título da página como nome do arquivo PDF.
     const antes = document.title;
-    document.title = `Dashboard ${projeto} - ${periodo.de.split("-").reverse().join("-")} a ${periodo.ate
+    document.title = `${tituloPdf} ${projeto} - ${periodo.de.split("-").reverse().join("-")} a ${periodo.ate
       .split("-")
       .reverse()
       .join("-")}`;
@@ -107,7 +116,7 @@ export function MolduraPainel({
               id="painel-de"
               type="date"
               value={de}
-              min={somarDias(hoje, -LIMITE_DIAS_ATRAS)}
+              min={limitarHistorico ? somarDias(hoje, -LIMITE_DIAS_ATRAS) : undefined}
               max={ate || hoje}
               onChange={(e) => setDe(e.target.value)}
               className="field w-[138px] py-1.5! text-[12.5px]!"
@@ -133,14 +142,14 @@ export function MolduraPainel({
           <div className="ml-auto flex items-center gap-2">
             {pendente && (
               <span className="flex items-center gap-1.5 text-[12px] text-muted">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" /> Buscando na API da Meta…
+                <Loader2 className="h-3.5 w-3.5 animate-spin" /> Buscando {fonte}…
               </span>
             )}
             <button
               onClick={() => ir(periodo, true)}
               disabled={pendente}
               className="btn-ghost py-1.5 text-[12.5px]"
-              title="Pede os números de novo à Meta (os últimos ficam guardados por 10 minutos)"
+              title={`Busca os números de novo ${fonte} (os últimos ficam guardados por 10 minutos)`}
             >
               <RefreshCw className="h-3.5 w-3.5" /> Atualizar
             </button>

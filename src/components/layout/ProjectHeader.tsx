@@ -28,6 +28,7 @@ const TABS = [
   { seg: "board", label: "Quadro" },
   { seg: "calendar", label: "Calendário" },
   { seg: "dashboard", label: "Painel" },
+  { seg: "asana", label: "Asana" },
   { seg: "relatorio", label: "Relatório" },
   { seg: "resultados", label: "Dashboard" },
 ];
