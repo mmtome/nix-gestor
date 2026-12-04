@@ -257,6 +257,8 @@ export type Media = {
   like_count?: number;
   comments_count?: number;
   insights?: SerieInsight;
+  /** Anúncios feitos a partir do post (só vem quando pedido no `fields`). */
+  boost_ads_list?: { data?: unknown[] };
 };
 
 /** As mídias publicadas na janela. A listagem vem da mais nova para a mais
@@ -619,6 +621,6 @@ export async function importarMes(
     }
   }
 
-  avisos.push("Stories não entram: a Meta apaga os números deles em 24 h.");
+  avisos.push("Stories não entram: a API da Meta só dá os números de cada story nas 24 h em que ele fica no ar (o app do Instagram continua mostrando).");
   return { ok: true, dados, avisos };
 }

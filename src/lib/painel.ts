@@ -237,6 +237,8 @@ export type PostPainel = {
   link?: string;
   /** Mesma legenda, dia e formato de outro post mais visto: fora dos destaques. */
   repetido: boolean;
+  /** Teve anúncio (a Meta listou em boost_ads_list): os números acima são só os orgânicos. */
+  turbinado: boolean;
 };
 
 export type PontoSerie = Faixa & {
@@ -277,7 +279,8 @@ export type DadosPainel = {
   anterior: Periodo;
   dias: number;
   granularidade: Granularidade;
-  conta: { username: string; seguidoresHoje: number | null };
+  /** seguidoresHoje = no momento de `geradoEm`; conectadaEm = dia (aaaa-mm-dd) em que a conta entrou no gestor. */
+  conta: { username: string; seguidoresHoje: number | null; conectadaEm: string | null };
   /** ISO do momento em que os números foram pedidos à Meta. */
   geradoEm: string;
   k: Record<ChaveKpi, Par>;

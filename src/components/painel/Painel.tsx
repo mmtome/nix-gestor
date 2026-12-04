@@ -311,7 +311,9 @@ const COLUNAS_POSTS = [
 
 type ColunaPost = (typeof COLUNAS_POSTS)[number]["k"];
 
-function TabelaPosts({ posts }: { posts: PostPainel[] }) {
+type SomaPosts = Pick<PostPainel, "views" | "interacoes" | "curtidas" | "comentarios" | "compartilhamentos" | "salvos"> & { n: number };
+
+function TabelaPosts({ posts, total }: { posts: PostPainel[]; total: SomaPosts | null }) {
   const [ordem, setOrdem] = useState<{ k: ColunaPost; desc: boolean }>({ k: "views", desc: true });
   const lista = useMemo(() => {
     const l = [...posts].sort((a, b) =>
@@ -348,6 +350,14 @@ function TabelaPosts({ posts }: { posts: PostPainel[] }) {
                   <span className="min-w-0 max-w-[420px] truncate text-dim" title={p.legenda}>
                     {p.legenda || "Sem legenda"}
                   </span>
+                  {p.turbinado && (
+                    <span
+                      className="shrink-0 rounded-full border border-line px-1.5 py-px text-[10px] font-semibold uppercase tracking-[0.06em] text-dim"
+                      title="Teve anúncio: os números ao lado são só a parte orgânica."
+                    >
+                      Turbinado · só orgânico
+                    </span>
+                  )}
                   {p.link && (
                     <a href={p.link} target="_blank" rel="noreferrer" className="shrink-0 text-faint hover:text-accent print:hidden" title="Abrir no Instagram">
                       <ExternalLink className="h-3.5 w-3.5" />
@@ -364,6 +374,19 @@ function TabelaPosts({ posts }: { posts: PostPainel[] }) {
             </tr>
           ))}
         </tbody>
+        {total && (
+          <tfoot className="evitar-quebra border-t border-line bg-surface">
+            <tr>
+              <td className="px-4 py-2.5 font-semibold text-text">Total dos {numero(total.n)} posts</td>
+              <td />
+              {(["views", "interacoes", "curtidas", "comentarios", "compartilhamentos", "salvos"] as const).map((k) => (
+                <td key={k} className="px-3 py-2.5 text-right font-semibold tabular-nums text-text">
+                  {numero(total[k])}
+                </td>
+              ))}
+            </tr>
+          </tfoot>
+        )}
       </table>
     </div>
   );
@@ -398,6 +421,38 @@ export function Painel({ d, projeto }: { d: DadosPainel; projeto: string }) {
     { rotulo: "Respostas a stories", par: k.respostasStories },
   ].filter((x) => x.par.atual !== null);
 
+  // Soma só dos posts publicados no período: não bate com os totais da conta,
+  // que incluem stories e posts antigos. Só com a lista de posts completa.
+  const somaPosts =
+    k.posts.atual !== null && d.posts.length
+      ? d.posts.reduce(
+          (s, p) => ({
+            n: s.n + 1,
+            curtidas: s.curtidas + p.curtidas,
+            comentarios: s.comentarios + p.comentarios,
+            compartilhamentos: s.compartilhamentos + p.compartilhamentos,
+            salvos: s.salvos + p.salvos,
+            interacoes: s.interacoes + p.interacoes,
+            views: s.views + p.views,
+          }),
+          { n: 0, curtidas: 0, comentarios: 0, compartilhamentos: 0, salvos: 0, interacoes: 0, views: 0 },
+        )
+      : null;
+
+  // O gráfico tem 4 cores: do 4º tipo em diante vira "Outros", com os nomes (antes sumiam).
+  const tiposDeView =
+    d.viewsPorTipo.length <= SERIE.length
+      ? d.viewsPorTipo
+      : [
+          ...d.viewsPorTipo.slice(0, SERIE.length - 1),
+          {
+            rotulo: `Outros (${d.viewsPorTipo.slice(SERIE.length - 1).map((v) => v.rotulo).join(", ")})`,
+            valor: d.viewsPorTipo.slice(SERIE.length - 1).reduce((s, v) => s + v.valor, 0),
+          },
+        ];
+  /** Visualizações de stories no total da conta (número da Meta, não a soma story a story). */
+  const storiesNaConta = d.viewsPorTipo.find((v) => v.rotulo === "Stories")?.valor ?? null;
+
   const notaDelta = (p: Par) => {
     const x = variacao(p);
     if (x === null) return undefined;
@@ -431,7 +486,9 @@ export function Painel({ d, projeto }: { d: DadosPainel; projeto: string }) {
             <h1 className="mt-3 text-[32px] font-semibold leading-tight tracking-tight">{projeto}</h1>
             <div className="mt-1 text-[14px] text-dim">
               @{d.conta.username}
-              {d.conta.seguidoresHoje !== null && <> · {numero(d.conta.seguidoresHoje)} seguidores hoje</>}
+              {d.conta.seguidoresHoje !== null && (
+                <> · {numero(d.conta.seguidoresHoje)} seguidores em {dataCurta(local.slice(0, 10))}</>
+              )}
             </div>
           </div>
           <div className="text-right">
@@ -478,12 +535,35 @@ export function Painel({ d, projeto }: { d: DadosPainel; projeto: string }) {
           </div>
           <Kpi rotulo="Alcance" par={k.alcance} dica="Contas diferentes que viram o conteúdo." />
           <Kpi rotulo="Contas engajadas" par={k.engajadas} dica="Contas que curtiram, comentaram, salvaram, compartilharam ou responderam." />
-          <Kpi rotulo="Interações" par={k.interacoes} />
-          <Kpi rotulo="Taxa de engajamento" par={k.taxaEngajamento} tipo="pct" dica="Contas engajadas ÷ alcance." />
+          <Kpi
+            rotulo="Interações"
+            par={k.interacoes}
+            dica="Na conta inteira: posts, reels e stories, inclusive em posts publicados antes do período."
+            detalhe="na conta inteira, com stories"
+          />
+          <Kpi
+            rotulo="Taxa de engajamento"
+            par={k.taxaEngajamento}
+            tipo="pct"
+            dica="Contas engajadas ÷ alcance."
+            detalhe={
+              k.taxaEngajamento.atual !== null && k.engajadas.atual !== null && k.alcance.atual !== null
+                ? `${numero(k.engajadas.atual)} engajadas ÷ ${numero(k.alcance.atual)} alcançadas`
+                : k.taxaEngajamento.atual !== null
+                  ? "interações ÷ contas alcançadas"
+                  : undefined
+            }
+          />
         </div>
 
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4">
-          <Kpi rotulo="Seguidores no fim do período" par={k.seguidoresFim} tipo="n" />
+          <Kpi
+            rotulo={`Seguidores em ${dataCurta(d.periodo.ate)}`}
+            par={k.seguidoresFim}
+            tipo="n"
+            dica="No fim do período. O número de hoje está na capa."
+            detalhe="no fim do período"
+          />
           <Kpi
             rotulo="Saldo de seguidores"
             par={k.saldo}
@@ -557,7 +637,15 @@ export function Painel({ d, projeto }: { d: DadosPainel; projeto: string }) {
         </Cartao>
 
         {novos.length > 1 && (
-          <Cartao className="mt-3" titulo="Novos seguidores por dia" nota="A Meta só guarda este número para os últimos 30 dias.">
+          <Cartao
+            className="mt-3"
+            titulo="Novos seguidores por dia"
+            nota={
+              novos[0].de > d.periodo.de
+                ? `Começa em ${dataCurta(novos[0].de)}: a Meta só guarda este número para os últimos 30 dias.`
+                : "A Meta só guarda este número para os últimos 30 dias."
+            }
+          >
             <Colunas
               W={1000}
               H={220}
@@ -587,22 +675,41 @@ export function Painel({ d, projeto }: { d: DadosPainel; projeto: string }) {
         </div>
 
         <div className="mt-3 grid gap-3 lg:grid-cols-2 print:grid-cols-2">
-          <Cartao titulo="Interações por tipo" nota="Em todo o conteúdo da conta no período, com a variação contra o período anterior.">
+          <Cartao
+            titulo="Interações por tipo"
+            nota="Na conta inteira no período: inclui stories e posts publicados antes dele. Variação contra o período anterior."
+          >
             {interacoes.length ? (
-              <BarrasH
-                itens={interacoes.map((x) => ({
-                  rotulo: x.rotulo,
-                  valor: x.par.atual ?? 0,
-                  nota: notaDelta(x.par),
-                }))}
-              />
+              <>
+                <BarrasH
+                  itens={interacoes.map((x) => ({
+                    rotulo: x.rotulo,
+                    valor: x.par.atual ?? 0,
+                    nota: notaDelta(x.par),
+                  }))}
+                />
+                {somaPosts && (
+                  <p className="mt-4 border-t border-line pt-3 text-[11.5px] leading-relaxed text-muted">
+                    Só nos {numero(somaPosts.n)} posts publicados no período (a soma da tabela de posts):{" "}
+                    <span className="text-dim">
+                      {numero(somaPosts.curtidas)} curtidas · {numero(somaPosts.comentarios)} comentários ·{" "}
+                      {numero(somaPosts.compartilhamentos)} compartilhamentos · {numero(somaPosts.salvos)} salvos ·{" "}
+                      {numero(somaPosts.interacoes)} interações
+                    </span>
+                    .
+                  </p>
+                )}
+              </>
             ) : (
               <Vazio>A Meta não deu as interações do período.</Vazio>
             )}
           </Cartao>
-          <Cartao titulo="Visualizações por tipo de conteúdo" nota="De onde vieram as visualizações da conta no período.">
-            {d.viewsPorTipo.length ? (
-              <Segmentada partes={d.viewsPorTipo.map((v) => ({ rotulo: v.rotulo, valor: v.valor }))} formatar={(v) => compacto(v)} />
+          <Cartao
+            titulo="Visualizações por tipo de conteúdo"
+            nota="De onde vieram as visualizações da conta no período, inclusive as pagas (Anúncios), quando houve."
+          >
+            {tiposDeView.length ? (
+              <Segmentada partes={tiposDeView} formatar={(v) => compacto(v)} />
             ) : (
               <Vazio>A Meta não deu a divisão por tipo neste período.</Vazio>
             )}
@@ -677,8 +784,13 @@ export function Painel({ d, projeto }: { d: DadosPainel; projeto: string }) {
         )}
         {d.posts.length > 0 && (
           <div className="mt-3">
-            <h3 className="mb-2 text-[13.5px] font-semibold">Todos os posts do período</h3>
-            <TabelaPosts posts={d.posts} />
+            <h3 className="text-[13.5px] font-semibold">Todos os posts do período</h3>
+            <p className="mb-2 mt-0.5 text-[11.5px] text-muted">
+              Números de cada post na data em que o dashboard foi gerado, só a parte orgânica: o que veio de anúncio não entra no
+              post (a API do Instagram não soma). Por isso o total da tabela fica abaixo dos totais da conta, que também têm
+              stories e posts antigos.
+            </p>
+            <TabelaPosts posts={d.posts} total={somaPosts} />
           </div>
         )}
       </Secao>
@@ -690,20 +802,48 @@ export function Painel({ d, projeto }: { d: DadosPainel; projeto: string }) {
         subtitulo={st.coletaDesde ? `Guardados pela coleta automática desde ${dataCurta(st.coletaDesde)}` : undefined}
       >
         {st.total ? (
-          <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6 print:grid-cols-6">
-            <Kpi rotulo="Stories publicados" par={k.stories} tipo="n" />
-            <Kpi rotulo="Visualizações por story" par={k.mediaViewStories} />
-            <Numero rotulo="Visualizações" valor={formatar(st.views, "c")} />
-            <Numero rotulo="Alcance somado" valor={formatar(st.alcance, "c")} detalhe="soma do alcance de cada story" />
-            <Numero rotulo="Respostas" valor={numero(st.respostas)} />
-            <Numero rotulo="Interações" valor={numero(st.interacoes)} detalhe={`${numero(st.compartilhamentos)} compartilhamentos`} />
-          </div>
+          <>
+            <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6 print:grid-cols-6">
+              <Kpi rotulo="Stories publicados" par={k.stories} tipo="n" />
+              <Kpi rotulo="Visualizações por story" par={k.mediaViewStories} />
+              <Numero
+                rotulo="Visualizações"
+                valor={formatar(st.views, "c")}
+                detalhe={
+                  storiesNaConta
+                    ? `soma story a story · na conta: ${compacto(storiesNaConta)}`
+                    : "soma story a story"
+                }
+              />
+              <Numero rotulo="Alcance somado" valor={formatar(st.alcance, "c")} detalhe="soma do alcance de cada story" />
+              <Numero rotulo="Respostas" valor={numero(st.respostas)} />
+              <Numero rotulo="Interações" valor={numero(st.interacoes)} detalhe={`${numero(st.compartilhamentos)} compartilhamentos`} />
+            </div>
+            {storiesNaConta !== null && (
+              <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
+                A soma story a story fica abaixo das visualizações de stories da conta ({compacto(storiesNaConta)}, na divisão por
+                tipo). São dois números da Meta, contados de formas diferentes. A coleta também lê cada story até 12 h antes
+                de ele sair do ar, então as últimas visualizações podem ficar de fora.
+              </p>
+            )}
+          </>
         ) : (
-          <Vazio>
-            {st.coletaDesde
-              ? "Nenhum story guardado neste período."
-              : "A coleta automática ainda não guardou stories desta conta (a Meta apaga os números em 24 h)."}
-          </Vazio>
+          <div className="grid gap-3 lg:grid-cols-[1fr_auto] print:grid-cols-[1fr_auto]">
+            <Vazio>
+              {st.coletaDesde
+                ? "Nenhum story guardado neste período."
+                : d.conta.conectadaEm && d.conta.conectadaEm > d.periodo.ate
+                  ? `A API da Meta só dá os números de cada story nas 24 h em que ele fica no ar, e esta conta foi conectada ao gestor em ${dataCurta(d.conta.conectadaEm)}, depois deste período. Por isso não há números story a story aqui; no app do Instagram eles continuam aparecendo.`
+                  : "A coleta automática ainda não guardou stories desta conta. A API da Meta só dá os números de cada story nas 24 h em que ele fica no ar."}
+            </Vazio>
+            {storiesNaConta !== null && (
+              <Numero
+                rotulo="Visualizações de stories na conta"
+                valor={formatar(storiesNaConta, "c")}
+                detalhe="total da Meta para o período"
+              />
+            )}
+          </div>
         )}
       </Secao>
 

@@ -50,8 +50,9 @@ import {
    - posts publicados no período, com as métricas de cada um;
    - alcance dia a dia (time_series) para o gráfico de evolução;
    - demografia e horários online, que a Meta só dá "de agora";
-   - stories e Direct guardados no banco pela coleta automática (a Meta apaga
-     os stories em 24 h e só entrega as 20 últimas mensagens de cada conversa).
+   - stories e Direct guardados no banco pela coleta automática (a API só dá
+     os números de um story nas 24 h em que ele está no ar e só entrega as 20
+     últimas mensagens de cada conversa).
 
    Nada aqui lança: o que a Meta recusar vira aviso e o resto aparece.
 
@@ -197,19 +198,29 @@ async function saldoParalelo(cred: Credencial, since: number, until: number) {
   return { ganhos, perdidos, saldo: ganhos - perdidos };
 }
 
+type PaginaMidias = { data?: Media[]; paging?: { next?: string } };
+
 /**
  * Posts do período e, se der tempo, os do período anterior (só para comparar
  * contagens e médias). A lista da Meta vem do mais novo para o mais antigo:
  * o período atual é lido enquanto houver prazo; o anterior, só se sobrar.
+ *
+ * `boost_ads_list` marca o post turbinado (os números do post são só os
+ * orgânicos). Se a Meta recusar o campo, a lista vem sem a marca.
  */
 async function midiasComPrazo(cred: Credencial, inicio: Date, inicioAnt: Date, prazo: number) {
-  let url = `${cred.igUserId}/media?fields=${CAMPOS_MIDIA}&limit=100`;
+  const base = `${cred.igUserId}/media?limit=100&fields=${CAMPOS_MIDIA}`;
+  const comBoost = await tentar(() => buscar<PaginaMidias>(`${base},boost_ads_list`, cred));
+  const marcaTurbinado = !!comBoost.v;
+  let primeira: PaginaMidias | null = comBoost.v ?? null;
+  let url = base;
   const midias: Media[] = [];
   let atualCompleto = false;
   let anteriorCompleto = false;
   for (let pagina = 0; pagina < 40; pagina++) {
     if (Date.now() > prazo) break;
-    const r = await buscar<{ data?: Media[]; paging?: { next?: string } }>(url, cred);
+    const r = primeira ?? (await buscar<PaginaMidias>(url, cred));
+    primeira = null;
     const lote = r.data ?? [];
     midias.push(...lote);
     const ultima = lote.at(-1)?.timestamp;
@@ -221,7 +232,7 @@ async function midiasComPrazo(cred: Credencial, inicio: Date, inicioAnt: Date, p
     if (maisAntiga < inicio) atualCompleto = true;
     url = proxima(r.paging.next);
   }
-  return { midias, atualCompleto, anteriorCompleto };
+  return { midias, atualCompleto, anteriorCompleto, marcaTurbinado };
 }
 
 /** Comentários dos posts, oito posts por vez, até o prazo. */
@@ -287,7 +298,7 @@ export async function montarPainel(
 async function montar(projectId: string, periodo: Periodo): Promise<ResultadoPainel> {
   const conta = await db.instagramAccount.findUnique({
     where: { projectId },
-    select: { username: true, igUserId: true, accessToken: true, directDesde: true },
+    select: { username: true, igUserId: true, accessToken: true, directDesde: true, conectadoEm: true },
   });
   const cred = credencialDaConta(conta);
   if (!conta || !cred) {
@@ -437,6 +448,7 @@ async function montar(projectId: string, periodo: Periodo): Promise<ResultadoPai
       imagem: `/api/instagram/midia/${m.id}?projeto=${encodeURIComponent(projectId)}`,
       link: m.permalink,
       repetido: repetidos.includes(m),
+      turbinado: (m.boost_ads_list?.data?.length ?? 0) > 0,
     }))
     .sort((a, b) => b.data.localeCompare(a.data));
 
@@ -461,6 +473,17 @@ async function montar(projectId: string, periodo: Periodo): Promise<ResultadoPai
       saved: lista.reduce((s, m) => s + metrica(m, "saved"), 0),
     };
   };
+  const turbinados = posts.filter((p) => p.turbinado).length;
+  if (midias.v && !midias.v.marcaTurbinado && posts.length) {
+    avisos.push(
+      "A Meta não deixou ver quais posts tiveram anúncio. Se algum foi turbinado, o número dele na tabela é só a parte orgânica.",
+    );
+  } else if (turbinados) {
+    avisos.push(
+      `${turbinados === 1 ? "1 post do período teve anúncio" : `${turbinados} posts do período tiveram anúncio`}: na tabela, os números de cada post são só a parte orgânica. As visualizações pagas entram no total da conta, em "Anúncios" na divisão por tipo.`,
+    );
+  }
+
   const pa = contar(noAtual);
   const pb = contar(noAnterior);
   // Lista cortada pelo prazo: contagens e médias sairiam erradas, então ficam em branco.
@@ -474,7 +497,12 @@ async function montar(projectId: string, periodo: Periodo): Promise<ResultadoPai
   const somaSt = (l: typeof storiesDb, k: "views" | "reach" | "respostas" | "interacoes" | "compartilhamentos") =>
     l.reduce((s, x) => s + x[k], 0);
   const coletaDesde = primeiroStory?.publicadoEm ? diaDe(primeiroStory.publicadoEm) : null;
-  if (!coletaDesde) avisos.push("Stories: a coleta automática ainda não guardou nenhum story desta conta.");
+  const conectadaEm = conta.conectadoEm ? diaDe(conta.conectadoEm) : null;
+  if (!coletaDesde && conectadaEm && conectadaEm > periodo.ate) {
+    avisos.push(
+      `Stories: a conta foi conectada ao gestor em ${conectadaEm.split("-").reverse().join("/")}, depois deste período. A API da Meta só dá os números de cada story nas 24 h em que ele fica no ar, então os stories daqui não têm números story a story (no app do Instagram eles continuam aparecendo).`,
+    );
+  } else if (!coletaDesde) avisos.push("Stories: a coleta automática ainda não guardou nenhum story desta conta.");
   else if (coletaDesde > periodo.de) {
     avisos.push(`Stories: a coleta automática começou em ${coletaDesde.split("-").reverse().join("/")}; antes disso não há números.`);
   }
@@ -664,7 +692,7 @@ async function montar(projectId: string, periodo: Periodo): Promise<ResultadoPai
     anterior,
     dias,
     granularidade,
-    conta: { username, seguidoresHoje: hoje },
+    conta: { username, seguidoresHoje: hoje, conectadaEm },
     geradoEm: new Date(agoraMs).toISOString(),
     k,
     formatoTop,
