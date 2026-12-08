@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { escalaDoLink } from "@/lib/ativacao/campo";
-import { MAX_BYTES, MAX_FOTOS_POR_TURNO, gravarFoto } from "@/lib/ativacao/fotos";
+import { MAX_BYTES, MAX_FOTOS_POR_TURNO, gravarFoto, prepararFoto } from "@/lib/ativacao/fotos";
 import { ETAPAS_FOTO } from "@/lib/ativacao/regras";
 import { refreshAll } from "@/lib/revalidate";
 
@@ -28,11 +28,19 @@ export async function POST(req: Request, { params }: Ctx) {
   const ja = await db.ativFoto.count({ where: { escalaId: escala.id } });
   if (ja >= MAX_FOTOS_POR_TURNO) return NextResponse.json({ error: `Limite de ${MAX_FOTOS_POR_TURNO} fotos por turno.` }, { status: 409 });
 
+  let jpeg: Buffer;
+  try {
+    jpeg = await prepararFoto(file);
+  } catch (e) {
+    console.error("[ativacao] foto ilegível", file.type, file.size, e);
+    return NextResponse.json({ error: "Não consegui ler essa imagem. Tire a foto de novo." }, { status: 415 });
+  }
   let key: string;
   try {
-    key = await gravarFoto(escala.id, file);
-  } catch {
-    return NextResponse.json({ error: "Não consegui ler essa imagem. Tire a foto de novo." }, { status: 415 });
+    key = await gravarFoto(escala.id, jpeg);
+  } catch (e) {
+    console.error("[ativacao] falha ao guardar foto", e);
+    return NextResponse.json({ error: "Não consegui guardar a foto agora. Tente de novo em instantes." }, { status: 502 });
   }
   const foto = await db.ativFoto.create({ data: { escalaId: escala.id, etapa, key } });
   refreshAll();

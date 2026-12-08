@@ -12,14 +12,18 @@ const LADO = 1600;
 /** Limite por turno, para um link vazado não lotar o armazenamento. */
 export const MAX_FOTOS_POR_TURNO = 40;
 
-export async function gravarFoto(escalaId: string, file: File): Promise<string> {
+/** Gira pela orientação da câmera, reduz e converte para JPEG. Falha se o arquivo não for imagem. */
+export async function prepararFoto(file: File): Promise<Buffer> {
   const sharp = (await import("sharp")).default;
-  const jpeg = await sharp(Buffer.from(await file.arrayBuffer()))
+  return sharp(Buffer.from(await file.arrayBuffer()))
     .rotate()
     .resize({ width: LADO, height: LADO, fit: "inside", withoutEnlargement: true })
     .flatten({ background: "#ffffff" })
     .jpeg({ quality: 82, mozjpeg: true })
     .toBuffer();
+}
+
+export function gravarFoto(escalaId: string, jpeg: Buffer): Promise<string> {
   return putFile(`ativacao/${escalaId}-${randomUUID().slice(0, 8)}.jpg`, jpeg, "image/jpeg");
 }
 
