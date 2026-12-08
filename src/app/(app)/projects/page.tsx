@@ -28,7 +28,7 @@ export default async function ProjectsPage() {
         Um projeto por cliente ou por frente de trabalho.
       </p>
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {projects.map((p) => {
           const total = p.tasks.length;
           const done = p.tasks.filter((t) => t.task.completed).length;

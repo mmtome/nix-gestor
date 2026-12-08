@@ -152,7 +152,7 @@ export function BarraPeriodo({ periodo, children }: { periodo: Periodo; children
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2 print:hidden">
+    <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto print:hidden">
       <div className="flex flex-wrap gap-1">
         {PRESETS_ATIV.map((p) => (
           <button

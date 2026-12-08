@@ -96,7 +96,7 @@ export default async function DashboardPage({
         ))}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map((c) => (
           <div key={c.label} className="card p-4">
             <div className="text-[11px] uppercase tracking-wider text-faint">{c.label}</div>

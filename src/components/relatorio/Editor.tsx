@@ -366,7 +366,7 @@ export function Editor({
         {aba === "geral" && (
           <>
             <Secao titulo="Identificação">
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Texto
                   label="Nome do cliente na capa"
                   valor={estado.cliente}
@@ -383,7 +383,7 @@ export function Editor({
             </Secao>
 
             <Secao titulo="Volume de publicação">
-              <div className="grid gap-3 sm:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
                 <Campo label="Total de posts" valor={estado.posts} onChange={(v) => set("posts", v)} />
                 <Campo label="Feeds" valor={estado.feeds} onChange={(v) => set("feeds", v)} />
                 <Campo label="Reels" valor={estado.reels} onChange={(v) => set("reels", v)} />
@@ -392,7 +392,7 @@ export function Editor({
             </Secao>
 
             <Secao titulo="Alcance e visualização">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <Campo
                   label="Visualizações"
                   valor={estado.visualizacoes}
@@ -416,7 +416,7 @@ export function Editor({
               titulo="Taxas"
               hint="A frequência de exibição é quantas vezes, em média, a mesma conta viu o conteúdo."
             >
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <Campo
                   label="Frequência de exibição"
                   valor={estado.freqExibicao}
@@ -447,7 +447,7 @@ export function Editor({
         {aba === "audiencia" && (
           <>
             <Secao titulo="Base de seguidores">
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Campo
                   label="Seguidores no fim do mês"
                   valor={estado.seguidores}
@@ -463,7 +463,7 @@ export function Editor({
             </Secao>
 
             <Secao titulo="Perfil da audiência">
-              <div className="grid gap-5 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
                 <EditorFatias
                   label="Faixa etária"
                   fatias={estado.idades}
@@ -551,7 +551,7 @@ export function Editor({
             titulo="Totais do mês"
             hint="São estes números que alimentam os gráficos comparativos do ano. Um mês sem relatório aparece zerado no gráfico."
           >
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Campo label="Interações" valor={estado.interacoes} onChange={(v) => set("interacoes", v)} />
               <Campo label="Curtidas" valor={estado.curtidas} onChange={(v) => set("curtidas", v)} />
               <Campo label="Comentários" valor={estado.comentarios} onChange={(v) => set("comentarios", v)} />

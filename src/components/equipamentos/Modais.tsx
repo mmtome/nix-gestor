@@ -459,7 +459,7 @@ export function ModalEquipamento({
 
   return (
     <Modal open onClose={onClose} title={titulo} width="max-w-2xl">
-      <div className="grid gap-5 sm:grid-cols-[240px_1fr]">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-[240px_1fr]">
         {/* Foto */}
         <div>
           <div className="relative overflow-hidden rounded-lg border border-line">

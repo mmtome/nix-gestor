@@ -277,7 +277,7 @@ function FaixaDestaques({
   const piores = ordem.length >= 5 ? ordem.slice(-2).reverse() : [];
   return (
     <Cartao titulo={titulo}>
-      <div className="grid gap-4 sm:grid-cols-5 print:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-5 print:grid-cols-5">
         <div className="flex flex-col sm:col-span-3 print:col-span-3">
           <div className="grid flex-1 grid-cols-3 gap-2 sm:gap-4 print:gap-4">
             {top.map((p) => (
@@ -505,7 +505,7 @@ export function Painel({ d, projeto }: { d: DadosPainel; projeto: string }) {
 
       {/* ---------------------------------------------------- visão geral */}
       <Secao numero={proximo()} titulo="Visão geral" subtitulo={`Variações contra os ${d.dias} dias anteriores`}>
-        <div className="grid gap-3 lg:grid-cols-4 print:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-4 print:grid-cols-4">
           <div
             className="card evitar-quebra relative flex flex-col overflow-hidden p-6 lg:col-span-2 lg:row-span-2 print:col-span-2 print:row-span-2"
             style={{ background: "linear-gradient(160deg, #2a1235 0%, #1e1725 70%)" }}
@@ -558,7 +558,7 @@ export function Painel({ d, projeto }: { d: DadosPainel; projeto: string }) {
           />
         </div>
 
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4">
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4">
           <Kpi
             rotulo={`Seguidores em ${dataCurta(d.periodo.ate)}`}
             par={k.seguidoresFim}
@@ -586,7 +586,7 @@ export function Painel({ d, projeto }: { d: DadosPainel; projeto: string }) {
         {d.leitura.length > 0 && (
           <div className="card evitar-quebra mt-3 p-5">
             <h3 className="text-[13.5px] font-semibold">O que os números dizem</h3>
-            <ul className="mt-3 grid gap-x-8 gap-y-2 text-[13px] leading-relaxed text-dim lg:grid-cols-2 print:grid-cols-2">
+            <ul className="mt-3 grid grid-cols-1 gap-x-8 gap-y-2 text-[13px] leading-relaxed text-dim lg:grid-cols-2 print:grid-cols-2">
               {d.leitura.map((f) => (
                 <li key={f} className="flex gap-2.5">
                   <span className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
@@ -660,7 +660,7 @@ export function Painel({ d, projeto }: { d: DadosPainel; projeto: string }) {
 
       {/* ------------------------------------------------------- conteúdo */}
       <Secao numero={proximo()} titulo="Conteúdo e interações">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4">
           <Kpi
             rotulo="Posts publicados"
             par={k.posts}
@@ -676,7 +676,7 @@ export function Painel({ d, projeto }: { d: DadosPainel; projeto: string }) {
           <Kpi rotulo="Visualizações por reels" par={k.mediaViewReels} />
         </div>
 
-        <div className="mt-3 grid gap-3 lg:grid-cols-2 print:grid-cols-2">
+        <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2 print:grid-cols-2">
           <Cartao
             titulo="Interações por tipo"
             nota="Na conta inteira no período: inclui stories e posts publicados antes dele. Variação contra o período anterior."
@@ -718,7 +718,7 @@ export function Painel({ d, projeto }: { d: DadosPainel; projeto: string }) {
           </Cartao>
         </div>
 
-        <div className="mt-3 grid gap-3 lg:grid-cols-3 print:grid-cols-3">
+        <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-3 print:grid-cols-3">
           <Cartao titulo="Interações por post, por formato" nota="Média de cada formato no período.">
             {d.formatos.length ? (
               <BarrasH
@@ -805,7 +805,7 @@ export function Painel({ d, projeto }: { d: DadosPainel; projeto: string }) {
       >
         {st.total ? (
           <>
-            <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6 print:grid-cols-6">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-6 print:grid-cols-6">
               <Kpi rotulo="Stories publicados" par={k.stories} tipo="n" />
               <Kpi rotulo="Visualizações por story" par={k.mediaViewStories} />
               <Numero
@@ -830,7 +830,7 @@ export function Painel({ d, projeto }: { d: DadosPainel; projeto: string }) {
             )}
           </>
         ) : (
-          <div className="grid gap-3 lg:grid-cols-[1fr_auto] print:grid-cols-[1fr_auto]">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_auto] print:grid-cols-[1fr_auto]">
             <Vazio>
               {st.coletaDesde
                 ? "Nenhum story guardado neste período."
@@ -851,7 +851,7 @@ export function Painel({ d, projeto }: { d: DadosPainel; projeto: string }) {
 
       {temAudiencia ? (
         <Secao numero={proximo()} titulo="Audiência" subtitulo="Retrato de hoje: a Meta não guarda o histórico da audiência">
-          <div className="grid gap-3 lg:grid-cols-3 print:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-3 print:grid-cols-3">
             <Cartao titulo="Idade">
               {aud.idades.length ? (
                 <BarrasH itens={aud.idades.map((f) => ({ rotulo: f.rotulo, valor: f.pct }))} formatar={(v) => porcento(v, 1)} />
@@ -902,7 +902,7 @@ export function Painel({ d, projeto }: { d: DadosPainel; projeto: string }) {
               : "Comentários nos posts do período, sem os da própria conta"
           }
         >
-          <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5 print:grid-cols-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-5 print:grid-cols-5">
             <Numero rotulo="Comentários" valor={numero(com.comentarios)} />
             <Numero rotulo="Pessoas que comentaram" valor={numero(com.pessoas)} />
             <Numero
@@ -917,7 +917,7 @@ export function Painel({ d, projeto }: { d: DadosPainel; projeto: string }) {
               detalhe="mediana até a primeira resposta"
             />
           </div>
-          <div className="mt-3 grid gap-3 lg:grid-cols-3 print:grid-cols-3">
+          <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-3 print:grid-cols-3">
             <Cartao titulo="Quem mais comentou">
               {com.topPessoas.length ? (
                 <BarrasH itens={com.topPessoas.slice(0, 8).map((p) => ({ rotulo: `@${p.rotulo}`, valor: p.n }))} />
@@ -982,7 +982,7 @@ export function Painel({ d, projeto }: { d: DadosPainel; projeto: string }) {
           titulo="Direct"
           subtitulo={dir.parcial ? "Parte do período é anterior à coleta contínua (só as 20 últimas mensagens de cada conversa)" : "Mensagens guardadas pela coleta automática"}
         >
-          <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6 print:grid-cols-6">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-6 print:grid-cols-6">
             <Kpi rotulo="Mensagens recebidas" par={k.directRecebidas} tipo="n" />
             <Kpi rotulo="Conversas" par={k.directConversas} tipo="n" />
             <Numero rotulo="Mensagens enviadas" valor={numero(dir.resumo.enviadas)} />
@@ -1014,7 +1014,7 @@ export function Painel({ d, projeto }: { d: DadosPainel; projeto: string }) {
             />
           </Cartao>
 
-          <div className="mt-3 grid gap-3 lg:grid-cols-2 print:grid-cols-2">
+          <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2 print:grid-cols-2">
             <Cartao titulo="Quando as mensagens chegam" nota="Mensagens recebidas por dia da semana e hora, no horário de Brasília.">
               <MapaDeCalor mapa={dir.resumo.mapa} dias={DIAS_CURTOS} />
             </Cartao>
@@ -1027,7 +1027,7 @@ export function Painel({ d, projeto }: { d: DadosPainel; projeto: string }) {
             </Cartao>
           </div>
 
-          <div className="mt-3 grid gap-3 lg:grid-cols-3 print:grid-cols-3">
+          <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-3 print:grid-cols-3">
             <Cartao titulo="Assuntos" nota="Conversas por tema, pelas palavras das mensagens.">
               {dir.resumo.assuntos.length ? (
                 <BarrasH itens={dir.resumo.assuntos.slice(0, 8).map((a) => ({ rotulo: a.rotulo, valor: a.conversas }))} />

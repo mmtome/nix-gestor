@@ -447,7 +447,7 @@ function TabelaEmprestimos({
 }) {
   const th = "px-3 py-2 text-left text-[10.5px] font-semibold uppercase tracking-[0.1em] text-faint";
   return (
-    <div className="card overflow-x-auto">
+    <div className="card relative overflow-x-auto">
       <table className="w-full min-w-[860px] border-collapse text-[12.5px]">
         <thead className="border-b border-line">
           <tr>

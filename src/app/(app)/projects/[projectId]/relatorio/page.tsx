@@ -77,7 +77,7 @@ export default async function RelatorioListaPage({
           </p>
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <NovoRelatorio
             projectId={projectId}
             ocupados={relatorios.map((r) => `${r.ano}-${r.mes}`)}

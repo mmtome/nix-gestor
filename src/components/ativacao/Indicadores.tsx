@@ -79,7 +79,7 @@ export function Indicadores({ d, filtros, opcoes, vazio }: { d: DadosIndicadores
             <Kpi rotulo="Aceitação média" valor={r.aceitacao !== null ? decimal(r.aceitacao) : "—"} detalhe={r.aceitacao !== null ? `${nomeAceitacao(r.aceitacao)} (1 a 5)` : "sem notas"} />
           </div>
 
-          <div className="mt-4 grid gap-4 lg:grid-cols-2 print:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2 print:grid-cols-2">
             <Cartao titulo={`Ações ${unidade}`} nota="Realizadas e perdidas (canceladas ou não realizadas). Passe o mouse para ver os números.">
               <Legenda
                 itens={[
@@ -111,7 +111,7 @@ export function Indicadores({ d, filtros, opcoes, vazio }: { d: DadosIndicadores
             </Cartao>
           </div>
 
-          <div className="mt-4 grid gap-4 md:grid-cols-3 print:grid-cols-3">
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3 print:grid-cols-3">
             <Cartao titulo="Funil do resultado" nota="Da abordagem à venda (% sobre as abordagens).">
               {r.abordagens ? (
                 <BarrasH
@@ -160,7 +160,7 @@ export function Indicadores({ d, filtros, opcoes, vazio }: { d: DadosIndicadores
           </div>
 
           <Secao titulo="Marcas, eventos, projetos e cidades">
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4 print:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4 print:grid-cols-2">
               <Cartao titulo="Pessoas abordadas por marca" nota="A ponta mostra as vendas.">
                 {p.porMarca.some((m) => m.abordagens) ? (
                   <BarrasH itens={p.porMarca.slice(0, 8).map((m) => ({ rotulo: m.nome, valor: m.abordagens, texto: inteiro(m.abordagens), nota: `${inteiro(m.vendas)} vendas` }))} />
@@ -192,7 +192,7 @@ export function Indicadores({ d, filtros, opcoes, vazio }: { d: DadosIndicadores
             </div>
           </Secao>
 
-          <div className="mt-4 grid gap-4 lg:grid-cols-3 print:grid-cols-3">
+          <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3 print:grid-cols-3">
             <Cartao titulo="Melhores dias da semana" nota="Abordagens nas realizadas. A dica mostra as vendas.">
               <Colunas
                 nome="Pessoas abordadas"
@@ -230,7 +230,7 @@ export function Indicadores({ d, filtros, opcoes, vazio }: { d: DadosIndicadores
             </Cartao>
           </div>
 
-          <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1.4fr] print:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.4fr] print:grid-cols-2">
             <Cartao titulo="Ranking da equipe" nota="Nota de 0 a 100: presença 40, pontualidade 30 e fotos completas 30.">
               {p.promotoras.length ? (
                 <BarrasH maximo={100} itens={p.promotoras.slice(0, 10).map((x) => ({ rotulo: x.nome, valor: x.nota, texto: String(x.nota), nota: `${x.presentes}/${x.escaladas}` }))} />

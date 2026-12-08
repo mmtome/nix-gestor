@@ -220,7 +220,7 @@ export function MapaOperacional({ d, hoje, filtros, opcoes }: { d: DadosMapa; ho
         <Kpi rotulo="Check-in longe" valor={inteiro(d.longe)} cor={d.longe ? "#F2856B" : undefined} detalhe="mais de 300 m do ponto" />
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_340px]">
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[1fr_340px]">
         <div>
           <div ref={caixa} className="h-[520px] overflow-hidden rounded-[10px] border border-line bg-surface" aria-label="Mapa das ações do dia" />
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11.5px] text-muted">

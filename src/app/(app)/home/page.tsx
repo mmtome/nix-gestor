@@ -59,7 +59,7 @@ export default async function HomePage() {
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
         {stats.map((s) => (
           <div key={s.label} className="card p-4">
             <div className="text-[11px] uppercase tracking-wider text-faint">{s.label}</div>
@@ -84,7 +84,7 @@ export default async function HomePage() {
         <h2 className="mb-2 text-[13px] font-semibold uppercase tracking-wider text-faint">
           Projetos
         </h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {projects.map((p) => (
             <Link
               key={p.id}

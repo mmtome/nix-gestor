@@ -515,7 +515,7 @@ function Cartao({
 
 function Metricas({ m }: { m: MetricasSac }) {
   return (
-    <div className="mt-3 grid gap-3 lg:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.3fr)]">
+    <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.3fr)]">
       <Numero rotulo={`Recebidos em ${m.dias} dias`} valor={m.recebidos.toLocaleString("pt-BR")} nota={`${m.resolvidos} resolvidos`} />
       <Numero rotulo="Até a 1ª resposta no grupo" valor={duracao(m.primeiraRespostaMin)} nota="média" />
       <Numero rotulo="Até resolver" valor={duracao(m.resolucaoMin)} nota="média" />

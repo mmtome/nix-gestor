@@ -81,7 +81,7 @@ export function RelatorioMarca({
   const r = dados?.resultado;
 
   return (
-    <div className="mx-auto grid max-w-7xl gap-5 lg:grid-cols-[19rem_1fr] print:block">
+    <div className="mx-auto grid grid-cols-1 max-w-7xl gap-5 lg:grid-cols-[19rem_1fr] print:block">
       {/* Montagem */}
       <aside className="card h-fit space-y-3.5 p-4 print:hidden lg:sticky lg:top-4">
         <h2 className="text-[14px] font-semibold">Montar relatório</h2>

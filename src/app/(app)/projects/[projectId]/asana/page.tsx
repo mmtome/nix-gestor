@@ -120,7 +120,7 @@ function Carregando() {
         <Loader2 className="h-4 w-4 animate-spin" /> Lendo as peças e as etapas no Asana… a primeira abertura de um período leva
         de 10 a 60 segundos, conforme o tamanho do projeto.
       </div>
-      <div className="mt-10 grid animate-pulse gap-3 lg:grid-cols-4">
+      <div className="mt-10 grid grid-cols-1 animate-pulse gap-3 lg:grid-cols-4">
         <div className={`${bloco} h-[260px] lg:col-span-2 lg:row-span-2 lg:h-auto`} />
         {Array.from({ length: 4 }, (_, i) => (
           <div key={i} className={`${bloco} h-[124px]`} />

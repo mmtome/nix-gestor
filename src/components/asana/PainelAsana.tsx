@@ -288,7 +288,7 @@ export function PainelAsana({ d, projeto }: { d: DadosAsana; projeto: string }) 
 
       {/* ---------------------------------------------------- visão geral */}
       <Secao numero={proximo()} titulo="Visão geral" subtitulo={`Peças comparadas com os ${d.dias} dias anteriores`}>
-        <div className="grid gap-3 lg:grid-cols-4 print:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-4 print:grid-cols-4">
           <div
             className="card evitar-quebra relative flex flex-col overflow-hidden p-6 lg:col-span-2 lg:row-span-2 print:col-span-2 print:row-span-2"
             style={{ background: "linear-gradient(160deg, #2a1235 0%, #1e1725 70%)" }}
@@ -339,7 +339,7 @@ export function PainelAsana({ d, projeto }: { d: DadosAsana; projeto: string }) 
             detalhe={`${plural(p.emCimaDaHora, "peça criada", "peças criadas")} a menos de 24 h do prazo · antecedência mediana ${horasPorExtenso(p.antecedenciaMedianaHoras)}`}
           />
         </div>
-        <div className="mt-3 grid gap-3 lg:grid-cols-4 print:grid-cols-4">
+        <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-4 print:grid-cols-4">
           <Numero
             rotulo="Etapas no prazo"
             valor={pctOuTraco(d.etapas.noPrazoPct)}
@@ -373,7 +373,7 @@ export function PainelAsana({ d, projeto }: { d: DadosAsana; projeto: string }) 
       {/* -------------------------------------------------- quem fez o quê */}
       <Secao numero={proximo()} titulo="Quem fez o quê" subtitulo="Etapas (subtarefas) concluídas no período, por responsável">
         {d.pessoas.length ? <TabelaPessoas pessoas={d.pessoas} /> : <Vazio>Nenhuma etapa concluída no período.</Vazio>}
-        <div className="mt-3 grid gap-3 lg:grid-cols-2 print:grid-cols-2">
+        <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2 print:grid-cols-2">
           <Cartao titulo="Artes por pessoa" nota="Subtarefas de arte concluídas (ARTE, CAPA, THUMB…). As alterações aparecem à parte.">
             <Produtores linhas={d.artes} cor={SERIE[0]} unidade={["arte", "artes"]} />
           </Cartao>
@@ -394,7 +394,7 @@ export function PainelAsana({ d, projeto }: { d: DadosAsana; projeto: string }) 
           titulo="Quanto atrasou"
           nota="Concluídas no período, pela diferença entre a conclusão e o prazo. Até 15 min depois da hora marcada conta como no prazo (é o tempo de postar e marcar a tarefa)."
         >
-          <div className="grid gap-6 lg:grid-cols-2 print:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 print:grid-cols-2">
             {(
               [
                 ["Peças", p.faixas, SERIE[0]],
@@ -428,7 +428,7 @@ export function PainelAsana({ d, projeto }: { d: DadosAsana; projeto: string }) 
             })}
           </div>
         </Cartao>
-        <div className="mt-3 grid gap-3 lg:grid-cols-2 print:grid-cols-2">
+        <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2 print:grid-cols-2">
           <Cartao titulo="No prazo por etapa" nota="Etapas concluídas no período até o prazo da subtarefa. Ao lado, o atraso típico (mediana) das que atrasaram.">
             {d.etapas.porEtapa.some((e) => e.noPrazoPct !== null) ? (
               <BarrasH
@@ -548,12 +548,12 @@ export function PainelAsana({ d, projeto }: { d: DadosAsana; projeto: string }) 
 
       {/* ---------------------------------------------------- fluxo e refação */}
       <Secao numero={proximo()} titulo="Fluxo e refação" subtitulo="Medianas das peças entregues no período">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4">
           {d.fluxo.map((f) => (
             <Numero key={f.nome} rotulo={f.nome} valor={horasPorExtenso(f.horas)} dica={f.dica} detalhe={`mediana de ${plural(f.n, "peça", "peças")}`} />
           ))}
         </div>
-        <div className="mt-3 grid gap-3 lg:grid-cols-2 print:grid-cols-2">
+        <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2 print:grid-cols-2">
           <Cartao titulo="Peças com alteração, por tipo" nota="Das peças com etapa de arte, a parte que teve pelo menos uma alteração.">
             {d.refacao.porTipo.length ? (
               <BarrasH
@@ -602,7 +602,7 @@ export function PainelAsana({ d, projeto }: { d: DadosAsana; projeto: string }) 
 
       {/* ---------------------------------------------------- tipos e pedidos */}
       <Secao numero={proximo()} titulo="Tipos e pedidos" subtitulo="Pela etiqueta da peça e por quem criou a tarefa">
-        <div className="grid gap-3 lg:grid-cols-2 print:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 print:grid-cols-2">
           <Cartao titulo="Peças por tipo" nota="Pela etiqueta da tarefa. Uma peça com duas etiquetas (FEED e STORY) conta nas duas.">
             {tipos.length ? (
               <>

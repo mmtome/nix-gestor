@@ -207,7 +207,7 @@ export function FotosDasAcoes({ fotos, periodo, filtros, opcoes }: { fotos: Item
             )}
           </>
         ) : pares.length ? (
-          <ul className="mt-3 grid gap-4 md:grid-cols-2">
+          <ul className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
             {pares.map((g) => (
               <li key={g.chave} className="card p-3">
                 <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">

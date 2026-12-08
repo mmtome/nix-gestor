@@ -63,7 +63,7 @@ export function CadastrosAtivacao({ c, admin, exemplos }: { c: Cadastros; admin:
         {c.eventos.length === 0 ? (
           <Vazio>Nenhum evento cadastrado.</Vazio>
         ) : (
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {c.eventos.map((e) => (
               <div key={e.id} className="card flex items-start gap-3 p-3.5">
                 <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
@@ -109,7 +109,7 @@ export function CadastrosAtivacao({ c, admin, exemplos }: { c: Cadastros; admin:
         {c.marcas.length === 0 ? (
           <Vazio>Nenhuma marca cadastrada.</Vazio>
         ) : (
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {c.marcas.map((m) => (
               <div key={m.id} className={`card flex items-start gap-3 p-3.5 ${m.ativa ? "" : "opacity-60"}`}>
                 <Tag className="mt-0.5 h-4 w-4 shrink-0 text-accent" />

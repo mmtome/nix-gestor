@@ -289,7 +289,7 @@ export function FinanceiroAtivacao({ d, periodo, filtros, opcoes, admin }: { d: 
             <Kpi rotulo="Custo por amostra" valor={reais(t.custoPorAmostra)} detalhe={`${inteiro(t.amostras)} amostras ou brindes`} />
           </div>
 
-          <div className="mt-6 grid gap-4 lg:grid-cols-2">
+          <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Cartao titulo="Gasto e retorno por mês" className="lg:col-span-2">
               <Legenda
                 itens={[

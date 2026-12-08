@@ -89,7 +89,7 @@ export function ProjetoAtivacao({ projectId, eventos, acoes, resumo }: { project
             </div>
 
             <Secao titulo="Eventos do projeto">
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {eventos.map((e) => (
                   <div key={e.id} className="card flex items-start gap-3 p-3.5">
                     <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
@@ -114,7 +114,7 @@ export function ProjetoAtivacao({ projectId, eventos, acoes, resumo }: { project
               </div>
             </Secao>
 
-            <div className="mt-7 grid gap-4 lg:grid-cols-2">
+            <div className="mt-7 grid grid-cols-1 gap-4 lg:grid-cols-2">
               <Cartao titulo="Próximas ações" nota={resumo.proximas > proximas.length ? `${proximas.length} de ${resumo.proximas}` : undefined}>
                 {proximas.length ? <ul className="divide-y divide-line">{proximas.map((a) => <LinhaAcao key={a.id} a={a} />)}</ul> : <Vazio>Nenhuma ação marcada daqui para frente.</Vazio>}
               </Cartao>

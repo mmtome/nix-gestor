@@ -104,7 +104,7 @@ export function PainelAtivacao({
             </div>
           </Secao>
 
-          <div className="mt-7 grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+          <div className="mt-7 grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr]">
             <Cartao titulo={`Ações realizadas ${unidade}`} nota="Passe o mouse para ver as abordagens de cada barra.">
               {d.realizadas ? (
                 <Colunas
@@ -139,7 +139,7 @@ export function PainelAtivacao({
             </Cartao>
           </div>
 
-          <div className="mt-4 grid gap-4 md:grid-cols-3">
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
             <Cartao titulo="Do público à venda" nota="% sobre as pessoas abordadas.">
               {r.abordagens ? (
                 <BarrasH
@@ -176,7 +176,7 @@ export function PainelAtivacao({
           </div>
 
           <Secao titulo="Resultado por marca, evento e cidade">
-            <div className="grid gap-4 xl:grid-cols-1">
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-1">
               <TabelaGrupo titulo="Marca" linhas={d.porMarca} />
               <TabelaGrupo titulo="Evento" linhas={d.porEvento} />
               <TabelaGrupo titulo="Cidade" linhas={d.porCidade} />
@@ -233,7 +233,7 @@ export function PainelAtivacao({
             )}
           </Secao>
 
-          <div className="mt-7 grid gap-4 lg:grid-cols-[1fr_1.4fr]">
+          <div className="mt-7 grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.4fr]">
             <Cartao titulo="Melhores dias da semana" nota="Abordagens nas ações realizadas, por dia da semana.">
               <Colunas
                 nome="Abordagens"

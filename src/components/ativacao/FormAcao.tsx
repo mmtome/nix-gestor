@@ -72,7 +72,7 @@ export function FormAcao({
   return (
     <Modal open={aberto} onClose={aoFechar} title={novo ? "Nova ação" : "Editar ação"} width="max-w-2xl">
       <form
-        className="grid gap-3.5 sm:grid-cols-6"
+        className="grid grid-cols-1 gap-3.5 sm:grid-cols-6"
         onSubmit={(e) => {
           e.preventDefault();
           salvar(false);

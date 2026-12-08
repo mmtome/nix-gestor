@@ -213,7 +213,7 @@ export function PerfilPromotora({ pessoa, linha, acoes, proximas, periodo }: { p
         )}
       </Secao>
 
-      <div className="mt-7 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+      <div className="mt-7 grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Cartao titulo="Fotos recentes" nota={fotos.length ? `${fotos.length} no período` : undefined}>
           {fotos.length ? (
             <>

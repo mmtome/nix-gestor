@@ -176,7 +176,7 @@ export function ConfigSac({
 
       {/* 4. Regras */}
       <Secao numero={4} titulo="Regras do quadro">
-        <div className="grid gap-3 text-[12.5px] sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 text-[12.5px] sm:grid-cols-3">
           <Numero
             rotulo="Álbum: fotos sem legenda até (segundos)"
             valor={regras.albumWindowSeconds}
@@ -405,7 +405,7 @@ function ConexaoWhatsapp({ inicial }: { inicial: Conexao }) {
           Endereço e chave da Evolution vêm das variáveis da Vercel (EVOLUTION_API_URL / EVOLUTION_API_KEY).
         </p>
       ) : (
-        <div className="grid gap-3 text-[12.5px] sm:grid-cols-[2fr_1.4fr_0.8fr]">
+        <div className="grid grid-cols-1 gap-3 text-[12.5px] sm:grid-cols-[2fr_1.4fr_0.8fr]">
           <label className="block">
             <span className="mb-1 block text-[11px] text-faint">Endereço da Evolution</span>
             <input

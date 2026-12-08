@@ -9,7 +9,7 @@ export default async function LoginPage({
   const { next } = await searchParams;
 
   return (
-    <main className="grid min-h-screen lg:grid-cols-2">
+    <main className="grid grid-cols-1 min-h-screen lg:grid-cols-2">
       {/* Painel de marca — carrega o posicionamento, não só o logo. */}
       <section className="relative hidden overflow-hidden bg-graphite p-12 lg:flex lg:flex-col">
         <div className="relative z-10 flex items-center gap-3">

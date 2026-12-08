@@ -104,13 +104,13 @@ function Carregando() {
         <Loader2 className="h-4 w-4 animate-spin" /> Buscando os números na API da Meta… a primeira abertura de um
         período leva alguns segundos (até um minuto em períodos longos de contas grandes).
       </div>
-      <div className="mt-10 grid animate-pulse gap-3 lg:grid-cols-4">
+      <div className="mt-10 grid grid-cols-1 animate-pulse gap-3 lg:grid-cols-4">
         <div className={`${bloco} h-[260px] lg:col-span-2 lg:row-span-2 lg:h-auto`} />
         {Array.from({ length: 4 }, (_, i) => (
           <div key={i} className={`${bloco} h-[124px]`} />
         ))}
       </div>
-      <div className="mt-3 grid animate-pulse gap-3 lg:grid-cols-4">
+      <div className="mt-3 grid grid-cols-1 animate-pulse gap-3 lg:grid-cols-4">
         {Array.from({ length: 4 }, (_, i) => (
           <div key={i} className={`${bloco} h-[124px]`} />
         ))}

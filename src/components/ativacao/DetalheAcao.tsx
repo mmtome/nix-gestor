@@ -229,7 +229,7 @@ export function DetalheAcao({
       )}
 
       {/* Dados + resultado */}
-      <div className="mt-5 grid gap-4 lg:grid-cols-[1fr_1.35fr]">
+      <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.35fr]">
         <Cartao titulo="Dados da ação">
           <dl className="grid grid-cols-[8.5rem_1fr] gap-x-3 gap-y-2 text-[12.5px]">
             <Linha rotulo="Local">{a.local || "—"}</Linha>
@@ -286,7 +286,7 @@ export function DetalheAcao({
         {a.escalas.length === 0 ? (
           <Vazio>Ninguém escalado ainda. Cadastre a equipe em Cadastros e escale aqui.</Vazio>
         ) : (
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {a.escalas.map((e) => (
               <CartaoEscala
                 key={e.id}
@@ -761,7 +761,7 @@ function ModalMover({ acao, aoFechar }: { acao: AcaoTela; aoFechar: () => void }
         Muda o dia e o horário. A equipe escalada, os links do app, as fotos e os lançamentos continuam com a ação. Avise a equipe da
         nova data.
       </p>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Campo rotulo="Novo dia">
           <input type="date" className="field" value={dia} onChange={(e) => setDia(e.target.value)} required />
         </Campo>
@@ -845,7 +845,7 @@ function Fotos({ acao, rodar }: { acao: AcaoTela; rodar: (fn: () => Promise<{ ok
   const todas = acao.escalas.flatMap((e) => e.fotos.map((f) => ({ ...f, quem: e.promotora.nome })));
   if (!todas.length) return <Vazio>Nenhuma foto ainda. A equipe manda pelo app de campo.</Vazio>;
   return (
-    <div className="grid gap-4 md:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
       {ETAPAS_FOTO.map((etapa) => {
         const fotos = todas.filter((f) => f.etapa === etapa);
         return (
@@ -1040,7 +1040,7 @@ function Lancamentos({ acao: a, rodar }: { acao: AcaoTela; rodar: (fn: () => Pro
         </button>
       ) : (
         <form
-          className="card mt-3 grid gap-3 p-4 sm:grid-cols-6 print:hidden"
+          className="card mt-3 grid grid-cols-1 gap-3 p-4 sm:grid-cols-6 print:hidden"
           onSubmit={(e) => {
             e.preventDefault();
             rodar(async () => {

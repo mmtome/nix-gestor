@@ -29,7 +29,7 @@ export function DashboardCharts({
   byMonth: { month: string; count: number }[];
 }) {
   return (
-    <div className="mt-5 grid gap-4 lg:grid-cols-2">
+    <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
       <div className="card p-4">
         <h3 className="mb-3 text-[12px] font-semibold uppercase tracking-wider text-faint">
           Tarefas por responsável

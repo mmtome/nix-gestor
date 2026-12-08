@@ -263,7 +263,8 @@ export function RelatorioSac({
               {/* 4. Pessoas */}
               {dados.pessoas.length > 0 && (
                 <Secao titulo="Quem respondeu e resolveu">
-                  <table className="w-full border-collapse text-[12.5px]">
+                  <div className="overflow-x-auto print:overflow-visible">
+                  <table className="w-full min-w-[420px] border-collapse text-[12.5px] print:min-w-0">
                     <thead>
                       <tr className="border-b border-[#e7e2eb] text-left text-[11px] uppercase tracking-wider text-[#6f6678]">
                         <th className="py-1.5 font-semibold">Pessoa</th>
@@ -283,6 +284,7 @@ export function RelatorioSac({
                       ))}
                     </tbody>
                   </table>
+                  </div>
                 </Secao>
               )}
 
@@ -456,8 +458,8 @@ function TabelaQuebra({ titulo, linhas }: { titulo: string; linhas: Quebra[] }) 
   if (!linhas.length) return null;
   const max = Math.max(...linhas.map((l) => l.total));
   return (
-    <div className="evitar-quebra">
-      <table className="w-full border-collapse text-[12.5px]">
+    <div className="evitar-quebra overflow-x-auto print:overflow-visible">
+      <table className="w-full min-w-[420px] border-collapse text-[12.5px] print:min-w-0">
         <thead>
           <tr className="border-b border-[#e7e2eb] text-left text-[11px] uppercase tracking-wider text-[#6f6678]">
             <th className="w-[34%] py-1.5 font-semibold">{titulo}</th>

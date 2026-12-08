@@ -33,7 +33,7 @@ export default async function OverviewPage({
         </h2>
         <ProjectDescription projectId={projectId} description={project.description} />
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-3">
+        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="card p-4">
             <div className="text-[11px] uppercase tracking-wider text-faint">Status</div>
             <div
