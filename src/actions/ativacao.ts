@@ -631,12 +631,15 @@ export async function apagarExemplo(): Promise<Resultado> {
   try {
     const user = await requireUser();
     exigirAdmin(user, "apagar os dados de exemplo");
+    // Fotos de verdade mandadas para uma ação de exemplo (num teste do app) também saem do armazenamento.
+    const fotos = await db.ativFoto.findMany({ where: { escala: { acao: { exemplo: true } } }, select: { key: true } });
     await db.$transaction([
       db.ativAcao.deleteMany({ where: { exemplo: true } }),
       db.ativPromotora.deleteMany({ where: { exemplo: true, escalas: { none: {} } } }),
       db.ativMarca.deleteMany({ where: { exemplo: true } }),
       db.ativEvento.deleteMany({ where: { exemplo: true } }),
     ]);
+    for (const f of fotos) if (!f.key.startsWith("exemplo:")) await deleteFile(f.key);
     refreshAll();
     return { ok: true };
   } catch (e) {

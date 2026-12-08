@@ -133,9 +133,12 @@ export function AppCampo({
       {/* 1. Check-in */}
       <Passo n={1} titulo="Check-in" feito={!!e.checkin}>
         {e.checkin ? (
-          <p className="flex items-center gap-2 text-[14px]">
-            <CheckCircle2 className="h-5 w-5 text-ok" /> Feito às <strong>{horaDe(e.checkin)}</strong>
-            {e.checkinLat === null && <span className="text-[12px] text-muted">(sem localização)</span>}
+          <p className="flex items-start gap-2 text-[14px]">
+            <CheckCircle2 className="mt-px h-5 w-5 shrink-0 text-ok" />
+            <span>
+              Feito às <strong>{horaDe(e.checkin)}</strong>
+              {e.checkinLat === null && <span className="ml-1.5 text-[12px] text-muted">(sem localização)</span>}
+            </span>
           </p>
         ) : bloqueioCheckin ? (
           <p className="flex gap-2 text-[13.5px] text-dim">
@@ -177,8 +180,11 @@ export function AppCampo({
           {/* 5. Check-out */}
           <Passo n={5} titulo="Encerrar" feito={!!e.checkout}>
             {e.checkout ? (
-              <p className="flex items-center gap-2 text-[14px]">
-                <CheckCircle2 className="h-5 w-5 text-ok" /> Turno encerrado às <strong>{horaDe(e.checkout)}</strong>. Obrigado, {primeiro}!
+              <p className="flex items-start gap-2 text-[14px]">
+                <CheckCircle2 className="mt-px h-5 w-5 shrink-0 text-ok" />
+                <span>
+                  Turno encerrado às <strong>{horaDe(e.checkout)}</strong>. Obrigado, {primeiro}!
+                </span>
               </p>
             ) : (
               <Encerrar

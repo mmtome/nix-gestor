@@ -55,8 +55,9 @@ export async function campoCheckout(token: string): Promise<Resultado> {
     await db.$transaction(async (tx) => {
       await tx.ativEscala.update({ where: { id: e.id }, data: { checkoutEm: new Date() } });
       await tx.ativHistorico.create({ data: { acaoId: e.acaoId, quem: e.promotora.nome, oque: "Encerrou o turno pelo app" } });
-      // Última pessoa em campo saiu: a ação vira realizada sozinha.
-      const abertas = await tx.ativEscala.count({ where: { acaoId: e.acaoId, checkinEm: { not: null }, checkoutEm: null } });
+      // A equipe inteira encerrou: a ação vira realizada sozinha. Quem ainda não
+      // chegou também conta como aberto; se alguém faltou, o gestor marca à mão.
+      const abertas = await tx.ativEscala.count({ where: { acaoId: e.acaoId, checkoutEm: null } });
       if (!abertas && e.acao.situacao === "aprovada") {
         await tx.ativAcao.update({ where: { id: e.acaoId }, data: { situacao: "realizada" } });
         await tx.ativHistorico.create({

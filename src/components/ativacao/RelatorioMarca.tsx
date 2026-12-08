@@ -114,10 +114,9 @@ export function RelatorioMarca({
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-1.5">
-            <input type="date" className="field py-1.5 text-[12.5px]" value={f.de} onChange={(e) => setF({ ...f, de: e.target.value })} onBlur={() => montar()} />
-            <span className="text-[12px] text-muted">a</span>
-            <input type="date" className="field py-1.5 text-[12.5px]" value={f.ate} onChange={(e) => setF({ ...f, ate: e.target.value })} onBlur={() => montar()} />
+          <div className="grid grid-cols-2 gap-1.5">
+            <input type="date" aria-label="De" className="field w-full min-w-0 px-2 py-1.5 text-[12.5px]" value={f.de} onChange={(e) => setF({ ...f, de: e.target.value })} onBlur={() => montar()} />
+            <input type="date" aria-label="Até" className="field w-full min-w-0 px-2 py-1.5 text-[12.5px]" value={f.ate} onChange={(e) => setF({ ...f, ate: e.target.value })} onBlur={() => montar()} />
           </div>
         </div>
         <fieldset>
