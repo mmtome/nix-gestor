@@ -10,6 +10,7 @@ import type { SessionUser } from "@/lib/auth";
 import { initialOrders } from "@/lib/ordering";
 import { PROJECT_STATUSES, PROJECT_ROLES, PALETTE } from "@/lib/enums";
 import { refreshAll } from "@/lib/revalidate";
+import { apagarEspelhoDoProjeto } from "@/lib/asana/espelho";
 
 const createSchema = z.object({
   name: z.string().trim().min(1, "Dê um nome ao projeto.").max(120),
@@ -201,6 +202,8 @@ export async function deleteProject(projectId: string, confirmacao: string) {
   }
 
   const { todas } = await tarefasDoProjeto(projectId);
+  // As cópias do espelho do Asana saem antes: o cascade apagaria as linhas e deixaria os arquivos.
+  await apagarEspelhoDoProjeto(projectId);
   const anexos = await db.attachment.findMany({
     where: { taskId: { in: todas } },
     select: { storageKey: true },

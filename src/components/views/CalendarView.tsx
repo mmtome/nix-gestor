@@ -40,6 +40,9 @@ import {
 import { updateTask, createTask } from "@/actions/task";
 import type { ViewFilters } from "@/lib/view-filters";
 import type { SerializedTask } from "@/lib/serialize";
+import { COR_DO_TIPO, type EspelhoNoCalendario, type PecaCalendario } from "@/lib/asana/espelhoVisual";
+import { EspelhoControles, LigarAsana, PillAsana } from "@/components/asana/EspelhoCalendario";
+import { PecaAsana } from "@/components/asana/PecaAsana";
 
 const WEEKDAYS = ["SEG", "TER", "QUA", "QUI", "SEX", "SÁB", "DOM"];
 
@@ -50,6 +53,7 @@ export function CalendarView({
   filters,
   sortBy,
   groupBy,
+  asana = null,
 }: {
   projectId: string;
   tasks: SerializedTask[];
@@ -57,6 +61,8 @@ export function CalendarView({
   filters: ViewFilters;
   sortBy: string;
   groupBy: string;
+  /** Espelho do Asana (peças só de leitura); null = projeto sem ligação com o Asana. */
+  asana?: EspelhoNoCalendario | null;
 }) {
   const router = useRouter();
   const params = useSearchParams();
@@ -69,10 +75,11 @@ export function CalendarView({
   // planejado para o mês seguinte. Começa no mês que de fato tem trabalho.
   const [cursor, setCursor] = useState(() => {
     const today = zonedNow();
-    const dated = tasks
-      .filter((t) => t.dueAt)
-      .map((t) => toZonedDate(new Date(t.dueAt as string)))
-      .sort((a, b) => a.getTime() - b.getTime());
+    const dated = [
+      ...tasks.filter((t) => t.dueAt).map((t) => toZonedDate(new Date(t.dueAt as string))),
+      // Dia de parede (aaaa-mm-dd) do espelho do Asana, no mesmo formato do cursor.
+      ...(asana?.pecas ?? []).filter((p) => p.dia).map((p) => new Date(`${p.dia}T12:00:00`)),
+    ].sort((a, b) => a.getTime() - b.getTime());
     if (dated.length === 0) return today;
     if (dated.some((d) => isSameMonth(d, today))) return today;
     return dated.find((d) => d >= today) ?? dated[dated.length - 1];
@@ -80,6 +87,8 @@ export function CalendarView({
   const [query, setQuery] = useState("");
   const [showUndated, setShowUndated] = useState(false);
   const [dragging, setDragging] = useState<SerializedTask | null>(null);
+  const [mostrarAsana, setMostrarAsana] = useState(true);
+  const [pecaAberta, setPecaAberta] = useState<string | null>(null);
   const [, start] = useTransition();
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
@@ -92,7 +101,31 @@ export function CalendarView({
     [tasks, query],
   );
 
+  const pecasVisiveis = useMemo(
+    () =>
+      asana && mostrarAsana
+        ? asana.pecas.filter((p) => (query ? p.nome.toLowerCase().includes(query.toLowerCase()) : true))
+        : [],
+    [asana, mostrarAsana, query],
+  );
+
+  /** Peças do Asana por dia, na ordem da hora (sem hora primeiro). */
+  const pecasPorDia = useMemo(() => {
+    const map = new Map<string, PecaCalendario[]>();
+    for (const p of pecasVisiveis) if (p.dia) map.set(p.dia, [...(map.get(p.dia) ?? []), p]);
+    for (const l of map.values()) l.sort((a, b) => (a.hora ?? "").localeCompare(b.hora ?? "") || a.nome.localeCompare(b.nome));
+    return map;
+  }, [pecasVisiveis]);
+
+  const mesDoCursor = format(cursor, "yyyy-MM");
+  const pecasDoMes = (asana?.pecas ?? []).filter((p) => p.dia?.startsWith(mesDoCursor));
+  const ordemDosTipos = Object.keys(COR_DO_TIPO);
+  const tiposDoMes = [...new Set(pecasDoMes.map((p) => (p.tipo && COR_DO_TIPO[p.tipo] ? p.tipo : "Outros")))].sort(
+    (a, b) => (ordemDosTipos.indexOf(a) + 1 || 99) - (ordemDosTipos.indexOf(b) + 1 || 99),
+  );
+
   const undated = visible.filter((t) => !t.dueAt);
+  const pecasSemData = pecasVisiveis.filter((p) => !p.dia);
 
   const days = useMemo(() => {
     const gridStart = startOfWeek(startOfMonth(cursor), { weekStartsOn: 1 });
@@ -192,15 +225,29 @@ export function CalendarView({
           Hoje
         </button>
 
-        <button
-          onClick={() => setShowUndated((v) => !v)}
-          className={`btn-ghost ml-auto py-1 text-[12px] ${
-            showUndated ? "border-accent text-accent" : ""
-          }`}
-        >
-          <CalendarOff className="h-3.5 w-3.5" />
-          Sem data ({undated.length})
-        </button>
+        <div className="ml-auto flex min-w-0 items-center gap-3">
+          {asana ? (
+            <EspelhoControles
+              projectId={projectId}
+              status={asana.status}
+              mostrar={mostrarAsana}
+              onMostrar={setMostrarAsana}
+              noMes={pecasDoMes.length}
+              tipos={tiposDoMes}
+            />
+          ) : (
+            <LigarAsana projectId={projectId} />
+          )}
+          <button
+            onClick={() => setShowUndated((v) => !v)}
+            className={`btn-ghost shrink-0 py-1 text-[12px] ${
+              showUndated ? "border-accent text-accent" : ""
+            }`}
+          >
+            <CalendarOff className="h-3.5 w-3.5" />
+            Sem data ({undated.length + pecasSemData.length})
+          </button>
+        </div>
       </div>
 
       <DndContext
@@ -231,7 +278,9 @@ export function CalendarView({
                   day={day}
                   cursor={cursor}
                   entries={byDay.get(format(day, "yyyy-MM-dd")) ?? []}
+                  pecas={pecasPorDia.get(format(day, "yyyy-MM-dd")) ?? []}
                   onOpen={openTask}
+                  onOpenPeca={setPecaAberta}
                   onQuickCreate={(title) =>
                     start(async () => {
                       await createTask({
@@ -253,11 +302,14 @@ export function CalendarView({
               <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-faint">
                 Sem data ({undated.length})
               </h3>
-              {undated.length === 0 && (
+              {undated.length + pecasSemData.length === 0 && (
                 <p className="text-[12px] text-faint">Tudo agendado. Bom sinal.</p>
               )}
               {undated.map((t) => (
                 <Pill key={t.id} task={t} span="single" onOpen={() => openTask(t.id)} />
+              ))}
+              {pecasSemData.map((p) => (
+                <PillAsana key={p.id} peca={p} onOpen={() => setPecaAberta(p.id)} />
               ))}
               <p className="mt-3 text-[11px] leading-relaxed text-faint">
                 Arraste para um dia do calendário para definir o prazo.
@@ -265,6 +317,8 @@ export function CalendarView({
             </aside>
           )}
         </div>
+
+        <PecaAsana id={pecaAberta} onClose={() => setPecaAberta(null)} />
 
         <DragOverlay>
           {dragging && (
@@ -284,13 +338,18 @@ function DayCell({
   day,
   cursor,
   entries,
+  pecas,
   onOpen,
+  onOpenPeca,
   onQuickCreate,
 }: {
   day: Date;
   cursor: Date;
   entries: { task: SerializedTask; span: "single" | "start" | "mid" | "end" }[];
+  /** Peças do espelho do Asana neste dia (só leitura, não arrastam). */
+  pecas: PecaCalendario[];
   onOpen: (id: string) => void;
+  onOpenPeca: (id: string) => void;
   onQuickCreate: (title: string) => void;
 }) {
   const dayKey = format(day, "yyyy-MM-dd");
@@ -332,8 +391,11 @@ function DayCell({
       {entries.slice(0, MAX).map(({ task, span }) => (
         <Pill key={`${task.id}-${span}`} task={task} span={span} onOpen={() => onOpen(task.id)} />
       ))}
+      {pecas.slice(0, Math.max(0, MAX - entries.length)).map((p) => (
+        <PillAsana key={p.id} peca={p} onOpen={() => onOpenPeca(p.id)} />
+      ))}
 
-      {entries.length > MAX && (
+      {entries.length + pecas.length > MAX && (
         <Popover
           width="w-56"
           trigger={({ toggle }) => (
@@ -341,7 +403,7 @@ function DayCell({
               onClick={toggle}
               className="mt-0.5 px-1 text-[10px] text-faint transition hover:text-accent"
             >
-              Mais {entries.length - MAX}
+              Mais {entries.length + pecas.length - MAX}
             </button>
           )}
         >
@@ -358,6 +420,9 @@ function DayCell({
                   onOpen={() => onOpen(task.id)}
                   draggableEnabled={false}
                 />
+              ))}
+              {pecas.map((p) => (
+                <PillAsana key={`pop-${p.id}`} peca={p} onOpen={() => onOpenPeca(p.id)} />
               ))}
             </div>
           )}

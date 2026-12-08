@@ -83,6 +83,8 @@ model Project {
   direct        MensagemDirect[]
   exportados    DadosExportados[]
   asanaProjetos AsanaProjeto[]
+  asanaPecas    AsanaPeca[]
+  asanaSinc     AsanaSincronia?
   ativEventos   AtivEvento[]
 }
 
@@ -134,6 +136,7 @@ model Task {
    * --- publicação automática no Instagram -------------------------------
    */
   /**
+   * /**
    * /**
    * /**
    * /**
@@ -688,6 +691,101 @@ model AsanaProjeto {
   project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@unique([projectId, gid])
+}
+
+/**
+ * ============================================================================
+ * Espelho do Asana: as peças (tarefas) dos projetos do Asana ligados a um
+ * projeto do gestor, com etapas, comentários e arquivos copiados. Só leitura:
+ * a fonte é o Asana, e a leitura automática regrava tudo (lib/asana/espelho).
+ * ==========================================================================
+ */
+
+/// Uma peça do Asana dentro de um projeto do gestor.
+model AsanaPeca {
+  id           String    @id @default(cuid())
+  projectId    String
+  gid          String
+  /// Projeto do Asana de onde a peça veio.
+  origemGid    String
+  origemNome   String
+  nome         String
+  descricao    String?
+  url          String?
+  secao        String?
+  tipo         String?
+  etiquetas    String[]
+  responsavel  String?
+  criadaPor    String?
+  criadaEm     DateTime
+  prazoDia     String?
+  /// O prazo com hora (due_at). Sem hora, só prazoDia.
+  prazoHora    DateTime?
+  concluida    Boolean   @default(false)
+  concluidaEm  DateTime?
+  concluidaPor String?
+  modificadaEm DateTime?
+  /// Campos personalizados do Asana: [{ nome, valor }].
+  campos       Json?
+  /// Resumo da lista do Asana; mudou = a peça é relida por inteiro.
+  assinatura   String
+  etapasFeitas Int       @default(0)
+  etapasTotal  Int       @default(0)
+  /// Subtarefas: [{ gid, nome, etapa, responsavel, concluida, concluidaEm, prazoDia, prazoHora }].
+  etapas       Json?
+  /// Comentários: [{ autor, texto, em }].
+  comentarios  Json?
+  /// Última leitura de etapas, arquivos e comentários (null = ainda não lida).
+  detalheEm    DateTime?
+  atualizadaEm DateTime  @updatedAt
+
+  project Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  anexos  AsanaAnexo[]
+
+  @@unique([projectId, gid])
+  @@index([projectId, prazoDia])
+}
+
+/// Arquivo de uma peça (ou de uma etapa dela), copiado do Asana para o Blob.
+model AsanaAnexo {
+  id          String    @id @default(cuid())
+  pecaId      String
+  gid         String
+  /// Etapa (subtarefa) onde o arquivo está; null = na própria peça.
+  etapaGid    String?
+  etapaNome   String?
+  nome        String
+  /// asana, gdrive, dropbox, onedrive, box, vimeo, external.
+  host        String
+  tamanho     Int?
+  criadoEm    DateTime
+  /// Arquivo fora do Asana (Drive, Dropbox, link): só o endereço.
+  linkExterno String?
+  tipoMime    String?
+  /// Cópia no Blob ("blob:<pathname>"), e a miniatura das imagens.
+  arquivoKey  String?
+  miniKey     String?
+  copiadoEm   DateTime?
+  tentativas  Int       @default(0)
+  erro        String?
+
+  peca AsanaPeca @relation(fields: [pecaId], references: [id], onDelete: Cascade)
+
+  @@unique([pecaId, gid])
+  @@index([arquivoKey])
+}
+
+/// Estado da leitura do Asana de cada projeto do gestor (e a trava contra duas leituras juntas).
+model AsanaSincronia {
+  projectId    String    @id
+  rodandoDesde DateTime?
+  /// Última leitura completa da lista de peças.
+  lidaEm       DateTime?
+  erro         String?
+  /// Números da última passada (peças, novas, removidas, arquivos copiados…).
+  resumo       Json?
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 }
 
 /**
