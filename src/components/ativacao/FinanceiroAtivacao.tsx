@@ -141,8 +141,8 @@ function Caches({ caches, admin, periodo }: { caches: CachesDaPessoa[]; admin: b
                     <span className="truncate font-medium">{c.nome}</span>
                     <span className="shrink-0 text-[11.5px] text-muted">{c.turnos} turno(s)</span>
                   </button>
-                  <span className="w-28 text-right tabular-nums text-muted">total {reais(c.total, true)}</span>
-                  <span className={`w-28 text-right tabular-nums ${c.aPagar ? "font-semibold text-[#E8B04A]" : "text-ok"}`}>{c.aPagar ? `${reais(c.aPagar)} a pagar` : "tudo pago"}</span>
+                  <span className="w-28 whitespace-nowrap text-right tabular-nums text-muted">total {reais(c.total, true)}</span>
+                  <span className={`w-40 whitespace-nowrap text-right tabular-nums ${c.aPagar ? "font-semibold text-[#E8B04A]" : "text-ok"}`}>{c.aPagar ? `${reais(c.aPagar)} a pagar` : "tudo pago"}</span>
                   {admin && (
                     <button type="button" className="btn-ghost px-2 py-1 text-[11.5px] print:hidden" disabled={pendente || !naoPagos.length} onClick={() => marcar(naoPagos, true)}>
                       <Check className="h-3.5 w-3.5" /> Pagar tudo

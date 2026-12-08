@@ -34,7 +34,8 @@ function escala(max: number, partes = 4) {
   if (!(max > 0)) return { teto: partes, passo: 1 };
   const bruto = max / partes;
   const mag = 10 ** Math.floor(Math.log10(bruto));
-  const passo = [1, 2, 2.5, 5, 10].map((f) => f * mag).find((p) => p >= bruto) ?? 10 * mag;
+  // Só passos inteiros: o eixo mostra inteiros, e passos de 0,25 ou 2,5 viravam "0, 0, 1, 1, 1" ou "0, 3, 5, 8".
+  const passo = Math.max(1, [1, 2, 2.5, 5, 10].map((f) => f * mag).find((p) => p >= bruto && Number.isInteger(p)) ?? 10 * mag);
   // O teto é o primeiro múltiplo do passo acima do máximo: sem faixa vazia sobrando.
   return { teto: Math.max(passo, Math.ceil(max / passo) * passo), passo };
 }

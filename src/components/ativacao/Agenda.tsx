@@ -77,8 +77,8 @@ export function Agenda({
           <Link href={`/ativacao/agenda?mes=${mesVizinho(mes, -1)}`} className="btn-ghost px-2" aria-label="Mês anterior">
             <ChevronLeft className="h-4 w-4" />
           </Link>
-          <h2 className="min-w-[10rem] text-center text-[16px] font-semibold capitalize">
-            {nomeDoMes(m)} de {a}
+          <h2 className="min-w-[10rem] text-center text-[16px] font-semibold">
+            {nomeDoMes(m).charAt(0).toUpperCase() + nomeDoMes(m).slice(1)} de {a}
           </h2>
           <Link href={`/ativacao/agenda?mes=${mesVizinho(mes, 1)}`} className="btn-ghost px-2" aria-label="Próximo mês">
             <ChevronRight className="h-4 w-4" />
