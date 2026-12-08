@@ -69,6 +69,14 @@ body {
   background: #544166;
   background-clip: content-box;
 }
+/* Faixa que rola de lado sem barra (abas do projeto no celular). Fora de camada,
+   como a regra acima, senão a "thin" do * vence. */
+.sem-barra {
+  scrollbar-width: none;
+}
+.sem-barra::-webkit-scrollbar {
+  display: none;
+}
 
 :focus-visible {
   outline: 2px solid var(--color-accent);

@@ -182,7 +182,7 @@ export function QuadroSac({
       {/* Cabeçalho e filtros */}
       <div className="border-b border-line px-4 pb-3 pt-4 sm:px-6 sm:pt-5">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="min-w-0 flex-1">
+          <div className="w-full min-w-0 sm:w-auto sm:flex-1">
             <h1 className="text-[20px] font-semibold tracking-tight">SAC</h1>
             <p className="mt-0.5 text-[12.5px] text-muted">
               Prints de dúvidas mandados no grupo do WhatsApp. Reagir ✅ no grupo resolve; responder citando o

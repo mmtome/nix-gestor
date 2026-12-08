@@ -92,13 +92,13 @@ export function ListaAcoes({
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[12rem] flex-1 sm:max-w-xs">
+      <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+        <div className="relative col-span-2 min-w-0 sm:min-w-[12rem] sm:max-w-xs sm:flex-1">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
           <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar ação, local, cidade, pessoa…" className="field py-1.5 pl-8 text-[12.5px]" />
         </div>
         {projetosComEvento.length > 0 && (
-          <select value={projeto} onChange={(e) => setProjeto(e.target.value)} className="field w-auto max-w-[14rem] py-1.5 text-[12.5px]" aria-label="Projeto">
+          <select value={projeto} onChange={(e) => setProjeto(e.target.value)} className="field w-full min-w-0 py-1.5 text-[12.5px] sm:w-auto sm:max-w-[14rem]" aria-label="Projeto">
             <option value="">Todos os projetos</option>
             {projetosComEvento.map((p) => (
               <option key={p.id} value={p.id}>
@@ -107,7 +107,7 @@ export function ListaAcoes({
             ))}
           </select>
         )}
-        <select value={evento} onChange={(e) => setEvento(e.target.value)} className="field w-auto max-w-[14rem] py-1.5 text-[12.5px]" aria-label="Evento">
+        <select value={evento} onChange={(e) => setEvento(e.target.value)} className="field w-full min-w-0 py-1.5 text-[12.5px] sm:w-auto sm:max-w-[14rem]" aria-label="Evento">
           <option value="">Todos os eventos</option>
           {cadastros.eventos.map((e) => (
             <option key={e.id} value={e.id}>
@@ -115,7 +115,7 @@ export function ListaAcoes({
             </option>
           ))}
         </select>
-        <select value={marca} onChange={(e) => setMarca(e.target.value)} className="field w-auto max-w-[14rem] py-1.5 text-[12.5px]" aria-label="Marca">
+        <select value={marca} onChange={(e) => setMarca(e.target.value)} className="field w-full min-w-0 py-1.5 text-[12.5px] sm:w-auto sm:max-w-[14rem]" aria-label="Marca">
           <option value="">Todas as marcas</option>
           {cadastros.marcas.map((m) => (
             <option key={m.id} value={m.id}>

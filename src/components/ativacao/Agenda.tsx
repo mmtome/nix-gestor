@@ -144,8 +144,8 @@ export function Agenda({
         </Link>
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-2">
-        <select value={marca} onChange={(e) => setMarca(e.target.value)} className="field w-auto max-w-[13rem] py-1.5 text-[12.5px]" aria-label="Marca">
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        <select value={marca} onChange={(e) => setMarca(e.target.value)} className="field w-full min-w-0 py-1.5 text-[12.5px] sm:w-auto sm:max-w-[13rem]" aria-label="Marca">
           <option value="">Todas as marcas</option>
           {cadastros.marcas.map((x) => (
             <option key={x.id} value={x.id}>
@@ -153,7 +153,7 @@ export function Agenda({
             </option>
           ))}
         </select>
-        <select value={evento} onChange={(e) => setEvento(e.target.value)} className="field w-auto max-w-[13rem] py-1.5 text-[12.5px]" aria-label="Evento">
+        <select value={evento} onChange={(e) => setEvento(e.target.value)} className="field w-full min-w-0 py-1.5 text-[12.5px] sm:w-auto sm:max-w-[13rem]" aria-label="Evento">
           <option value="">Todos os eventos</option>
           {cadastros.eventos.map((x) => (
             <option key={x.id} value={x.id}>
@@ -161,7 +161,7 @@ export function Agenda({
             </option>
           ))}
         </select>
-        <select value={pessoa} onChange={(e) => setPessoa(e.target.value)} className="field w-auto max-w-[13rem] py-1.5 text-[12.5px]" aria-label="Pessoa da equipe">
+        <select value={pessoa} onChange={(e) => setPessoa(e.target.value)} className="field w-full min-w-0 py-1.5 text-[12.5px] sm:w-auto sm:max-w-[13rem]" aria-label="Pessoa da equipe">
           <option value="">Toda a equipe</option>
           {cadastros.promotoras.map((x) => (
             <option key={x.id} value={x.id}>

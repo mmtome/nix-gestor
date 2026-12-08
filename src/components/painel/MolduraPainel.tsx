@@ -84,7 +84,7 @@ export function MolduraPainel({
 
   return (
     <div className="h-full overflow-y-auto print:h-auto print:overflow-visible">
-      <div className="sticky top-0 z-20 border-b border-line bg-ink/90 backdrop-blur print:hidden">
+      <div className="z-20 border-b border-line bg-ink/90 backdrop-blur sm:sticky sm:top-0 print:hidden">
         <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6">
           <CalendarRange className="h-4 w-4 text-muted" />
           <div className="flex flex-wrap rounded-lg border border-line bg-graphite p-0.5" role="group" aria-label="Atalhos de período">
@@ -103,7 +103,7 @@ export function MolduraPainel({
           </div>
 
           <form
-            className="flex items-center gap-1.5"
+            className="flex w-full items-center gap-1.5 sm:w-auto"
             onSubmit={(e) => {
               e.preventDefault();
               if (valido && mudou) ir({ de, ate });
@@ -119,7 +119,7 @@ export function MolduraPainel({
               min={limitarHistorico ? somarDias(hoje, -LIMITE_DIAS_ATRAS) : undefined}
               max={ate || hoje}
               onChange={(e) => setDe(e.target.value)}
-              className="field w-[138px] py-1.5! text-[16px]! sm:text-[12.5px]!"
+              className="field min-w-0 flex-1 px-2! py-1.5! text-[16px]! sm:w-[138px] sm:flex-none sm:px-3! sm:text-[12.5px]!"
             />
             <span className="text-[12px] text-muted">a</span>
             <label className="sr-only" htmlFor="painel-ate">
@@ -132,9 +132,9 @@ export function MolduraPainel({
               min={de}
               max={hoje}
               onChange={(e) => setAte(e.target.value)}
-              className="field w-[138px] py-1.5! text-[16px]! sm:text-[12.5px]!"
+              className="field min-w-0 flex-1 px-2! py-1.5! text-[16px]! sm:w-[138px] sm:flex-none sm:px-3! sm:text-[12.5px]!"
             />
-            <button type="submit" disabled={!valido || !mudou || pendente} className="btn-ghost py-1.5 text-[12.5px]">
+            <button type="submit" disabled={!valido || !mudou || pendente} className="btn-ghost shrink-0 py-1.5 text-[12.5px]">
               Aplicar
             </button>
           </form>

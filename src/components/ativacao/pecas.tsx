@@ -168,17 +168,17 @@ export function BarraPeriodo({ periodo, children }: { periodo: Periodo; children
         ))}
       </div>
       <form
-        className="flex items-center gap-1.5"
+        className="flex w-full items-center gap-1.5 sm:w-auto"
         onSubmit={(e) => {
           e.preventDefault();
           if (de && ate) ir({ de, ate });
         }}
       >
-        <CalendarRange className="h-4 w-4 text-muted" />
-        <input type="date" value={de} onChange={(e) => setDe(e.target.value)} className="field w-[9.5rem] py-1.5 text-[12.5px]" aria-label="De" />
+        <CalendarRange className="h-4 w-4 shrink-0 text-muted" />
+        <input type="date" value={de} onChange={(e) => setDe(e.target.value)} className="field min-w-0 flex-1 px-2 py-1.5 text-[12.5px] sm:w-[9.5rem] sm:flex-none sm:px-3" aria-label="De" />
         <span className="text-[12px] text-muted">até</span>
-        <input type="date" value={ate} onChange={(e) => setAte(e.target.value)} className="field w-[9.5rem] py-1.5 text-[12.5px]" aria-label="Até" />
-        <button type="submit" className="btn-ghost py-1.5 text-[12px]">
+        <input type="date" value={ate} onChange={(e) => setAte(e.target.value)} className="field min-w-0 flex-1 px-2 py-1.5 text-[12.5px] sm:w-[9.5rem] sm:flex-none sm:px-3" aria-label="Até" />
+        <button type="submit" className="btn-ghost shrink-0 py-1.5 text-[12px]">
           Ver
         </button>
       </form>
@@ -204,7 +204,7 @@ export function FiltroUrl({ nome, rotulo, opcoes, valor }: { nome: string; rotul
         else q.delete(nome);
         iniciar(() => router.push(`${pathname}?${q.toString()}`));
       }}
-      className="field w-auto max-w-[14rem] py-1.5 text-[12.5px]"
+      className="field w-full min-w-0 py-1.5 text-[12.5px] sm:w-auto sm:max-w-[14rem]"
     >
       <option value="">{rotulo}</option>
       {opcoes.map((o) => (
@@ -243,7 +243,7 @@ export function BuscaUrl({ valor, dica = "Buscar ação, local, cidade, pessoa�
     return () => clearTimeout(t);
   }, [texto, valor, busca, pathname, router]);
   return (
-    <label className="relative block">
+    <label className="relative col-span-2 block sm:col-span-1">
       <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
       <input
         type="search"
@@ -251,7 +251,7 @@ export function BuscaUrl({ valor, dica = "Buscar ação, local, cidade, pessoa�
         onChange={(e) => setTexto(e.target.value)}
         placeholder={dica}
         aria-label="Buscar"
-        className="field w-[16rem] max-w-full py-1.5 pl-8 text-[12.5px]"
+        className="field w-full py-1.5 pl-8 text-[12.5px] sm:w-[16rem] sm:max-w-full"
       />
     </label>
   );
@@ -278,7 +278,7 @@ export function BarraFiltros({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-2 print:hidden">
+    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center print:hidden">
       {opcoes.projetos && <FiltroUrl nome="projeto" rotulo="Todos os projetos" opcoes={opcoes.projetos} valor={filtros.projeto ?? ""} />}
       {opcoes.eventos && <FiltroUrl nome="evento" rotulo="Todos os eventos" opcoes={opcoes.eventos} valor={filtros.evento ?? ""} />}
       {opcoes.marcas && <FiltroUrl nome="marca" rotulo="Todas as marcas" opcoes={opcoes.marcas} valor={filtros.marca ?? ""} />}

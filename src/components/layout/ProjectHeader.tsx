@@ -180,7 +180,7 @@ export function ProjectHeader({
       </div>
 
       {/* No celular as abas rolam para o lado. */}
-      <nav className="-mx-4 mt-3 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
+      <nav className="-mx-4 mt-3 flex gap-1 sem-barra overflow-x-auto px-4 sm:mx-0 sm:px-0">
         {TABS.map((t) => {
           const href = `/projects/${project.id}/${t.seg}`;
           // startsWith cobre as subpáginas: um relatório aberto mantém a aba marcada.
