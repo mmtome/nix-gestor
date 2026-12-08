@@ -40,6 +40,9 @@ type AcaoCampo = {
 
 type Numeros = { abordagens: number; amostras: number; vendas: number; leads: number; aceitacao: number | null; observacao: string };
 
+/** "montagem, ação e encerramento" */
+const LISTA = new Intl.ListFormat("pt-BR", { type: "conjunction" });
+
 export function AppCampo({
   token,
   escala: e,
@@ -538,7 +541,7 @@ function Encerrar({ faltaFoto, disabled, aoEncerrar }: { faltaFoto: EtapaFoto[];
     <div>
       {faltaFoto.length > 0 && (
         <p className="mb-3 flex gap-2 text-[13px] text-warn">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> Falta foto de {faltaFoto.map((x) => NOME_ETAPA[x].toLowerCase()).join(" e ")}.
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> Falta foto de {LISTA.format(faltaFoto.map((x) => NOME_ETAPA[x].toLowerCase()))}.
         </p>
       )}
       <p className="mb-3 text-[13px] text-dim">Faça quando a ação terminar e tudo estiver desmontado.</p>
