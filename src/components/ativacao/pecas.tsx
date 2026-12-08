@@ -2,15 +2,18 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { CalendarRange, Download, Loader2, Search } from "lucide-react";
+import Link from "next/link";
+import { CalendarRange, Check, Copy, Download, Loader2, Lock, Search } from "lucide-react";
 import { itemAtivo } from "./menu";
 import {
+  NOME_TIPO_PIX,
   PRESETS_ATIV,
   hojeBR,
   periodoDoPreset,
   presetDoPeriodo,
   situacaoExibida,
   type AcaoTela,
+  type Pagamento,
   type Periodo,
 } from "@/lib/ativacao/regras";
 
@@ -336,6 +339,80 @@ export function CabecalhoAtivacao() {
       <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">Ativação</p>
       <h1 className="mt-0.5 text-[20px] font-semibold tracking-tight">{item.rotulo}</h1>
       <p className="mt-0.5 max-w-3xl text-[12.5px] text-muted">{item.sobre}</p>
+    </div>
+  );
+}
+
+/** Copia um texto (chave Pix, CPF) e mostra "Copiado" por um instante. */
+export function BotaoCopiar({ texto, rotulo = "Copiar", titulo, className = "" }: { texto: string; rotulo?: string; titulo?: string; className?: string }) {
+  const [ok, setOk] = useState(false);
+  return (
+    <button
+      type="button"
+      className={`inline-flex shrink-0 items-center gap-1 rounded-md border border-line px-2 py-1 text-[11.5px] text-dim transition hover:border-accent/50 hover:text-text print:hidden ${className}`}
+      title={titulo ?? `Copiar ${texto}`}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(texto);
+          setOk(true);
+          setTimeout(() => setOk(false), 1800);
+        } catch {
+          /* sem permissão de área de transferência: o texto continua na tela para copiar à mão */
+        }
+      }}
+    >
+      {ok ? <Check className="h-3.5 w-3.5 text-ok" /> : <Copy className="h-3.5 w-3.5" />} {ok ? "Copiado" : rotulo}
+    </button>
+  );
+}
+
+const dataCurta = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+
+/** Como pagar a pessoa: Pix (com botão de copiar), titular, CPF/CNPJ e banco. Só aparece para administrador. */
+export function DadosPagamento({ p, nome }: { p: Pagamento | null | undefined; nome?: string }) {
+  const temBanco = !!(p && (p.banco || p.agencia || p.conta));
+  if (!p || (!p.pixChave && !p.documento && !p.titular && !temBanco)) {
+    return (
+      <p className="text-[12px] text-[#E8B04A]">
+        Sem dados de pagamento{nome ? ` de ${nome.split(" ")[0]}` : ""}.{" "}
+        <Link href="/ativacao/cadastros" className="text-accent hover:underline">
+          Cadastrar o Pix
+        </Link>
+      </p>
+    );
+  }
+  return (
+    <div className="space-y-1.5 text-[12.5px]">
+      {p.pixChave && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-muted">Pix{p.pixTipo ? ` (${NOME_TIPO_PIX[p.pixTipo]})` : ""}</span>
+          <span className="min-w-0 break-all font-medium tabular-nums">{p.pixChave}</span>
+          <BotaoCopiar texto={p.pixChave} rotulo="Copiar Pix" titulo="Copiar a chave Pix" />
+        </div>
+      )}
+      {p.titular && (
+        <div>
+          <span className="text-muted">Titular</span> {p.titular}
+        </div>
+      )}
+      {p.documento && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-muted">CPF/CNPJ</span>
+          <span className="tabular-nums">{p.documento}</span>
+          {p.documento !== p.pixChave && <BotaoCopiar texto={p.documento} titulo="Copiar o CPF/CNPJ" />}
+        </div>
+      )}
+      {temBanco && (
+        <div>
+          <span className="text-muted">Banco</span> {[p.banco, p.agencia && `ag. ${p.agencia}`, p.conta && `conta ${p.conta}`].filter(Boolean).join(" · ")}
+        </div>
+      )}
+      {p.atualizadoEm && (
+        <p className="flex items-center gap-1 text-[11px] text-faint">
+          <Lock className="h-3 w-3" /> Só administradores veem. Atualizado em {dataCurta(p.atualizadoEm)}
+          {p.atualizadoPor ? ` por ${p.atualizadoPor.split(" ")[0]}` : ""}.
+        </p>
+      )}
     </div>
   );
 }

@@ -6,9 +6,9 @@ import { useRouter } from "next/navigation";
 import { Check, ChevronDown, ChevronRight, Printer, Undo2 } from "lucide-react";
 import { BarrasH, ColunasEmPar, Legenda, SERIE } from "@/components/painel/graficosPainel";
 import { marcarCachePago } from "@/actions/ativacao";
-import { inteiro, mostrarDia, pct, periodoPorExtenso, reais, type Periodo } from "@/lib/ativacao/regras";
+import { NOME_TIPO_PIX, inteiro, mostrarDia, pct, periodoPorExtenso, reais, type Pagamento, type Periodo } from "@/lib/ativacao/regras";
 import type { CachesDaPessoa, DadosFinanceiro, Filtros, LinhaFinGrupo } from "@/lib/ativacao/visoes";
-import { BarraFiltros, BarraPeriodo, BotaoPlanilha, Cartao, Erro, Kpi, Secao, Vazio, baixarCsv, reaisCsv, type OpcoesFiltro } from "./pecas";
+import { BarraFiltros, BarraPeriodo, BotaoCopiar, BotaoPlanilha, Cartao, DadosPagamento, Erro, Kpi, Secao, Vazio, baixarCsv, reaisCsv, type OpcoesFiltro } from "./pecas";
 
 const reaisInteiros = (v: number) => reais(Math.round(v * 100), true);
 const pctCsv = (v: number | null) => (v === null ? "" : v.toFixed(1).replace(".", ","));
@@ -70,7 +70,7 @@ function TabelaGrupos({ linhas, rotulo }: { linhas: LinhaFinGrupo[]; rotulo: str
   );
 }
 
-function Caches({ caches, admin, periodo }: { caches: CachesDaPessoa[]; admin: boolean; periodo: Periodo }) {
+function Caches({ caches, admin, periodo, pagamentos }: { caches: CachesDaPessoa[]; admin: boolean; periodo: Periodo; pagamentos: Record<string, Pagamento> }) {
   const router = useRouter();
   const [aberta, setAberta] = useState<string | null>(null);
   const [sel, setSel] = useState<Set<string>>(new Set());
@@ -103,10 +103,33 @@ function Caches({ caches, admin, periodo }: { caches: CachesDaPessoa[]; admin: b
   }
 
   function planilha() {
+    // Administrador leva junto como pagar cada pessoa (Pix, titular, CPF/CNPJ, banco).
+    const comoPagar = (id: string) => {
+      const p = pagamentos[id];
+      return p ? [p.pixTipo ? NOME_TIPO_PIX[p.pixTipo] : "", p.pixChave, p.titular, p.documento, p.banco, p.agencia, p.conta] : ["", "", "", "", "", "", ""];
+    };
     baixarCsv(
       `caches-equipe-${periodo.de}-a-${periodo.ate}`,
-      ["Pessoa", "Data", "Ação", "Valor (R$)", "Situação", "Marcado por"],
-      caches.flatMap((c) => c.itens.map((i) => [c.nome, mostrarDia(i.dia), i.titulo, reaisCsv(i.valor), i.pago ? `pago (${diaHora(i.pago)})` : "a pagar", i.pagoPor ?? ""])),
+      [
+        "Pessoa",
+        "Data",
+        "Ação",
+        "Valor (R$)",
+        "Situação",
+        "Marcado por",
+        ...(admin ? ["Tipo da chave Pix", "Chave Pix", "Titular", "CPF/CNPJ", "Banco", "Agência", "Conta"] : []),
+      ],
+      caches.flatMap((c) =>
+        c.itens.map((i) => [
+          c.nome,
+          mostrarDia(i.dia),
+          i.titulo,
+          reaisCsv(i.valor),
+          i.pago ? `pago (${diaHora(i.pago)})` : "a pagar",
+          i.pagoPor ?? "",
+          ...(admin ? comoPagar(c.id) : []),
+        ]),
+      ),
     );
   }
 
@@ -115,7 +138,7 @@ function Caches({ caches, admin, periodo }: { caches: CachesDaPessoa[]; admin: b
       titulo="Cachês da equipe"
       subtitulo={
         admin
-          ? "Conta só quem fez check-in no app. Marque como pago quando fizer o PIX ou depósito: fica registrado quem marcou e quando."
+          ? "Conta só quem fez check-in no app. Copie o Pix, faça o pagamento e marque como pago: fica registrado quem marcou e quando."
           : "Conta só quem fez check-in no app. Só administradores marcam cachês como pagos."
       }
       acao={
@@ -133,6 +156,7 @@ function Caches({ caches, admin, periodo }: { caches: CachesDaPessoa[]; admin: b
           {lista.map((c) => {
             const abrir = aberta === c.id;
             const naoPagos = c.itens.filter((i) => !i.pago && i.valor > 0).map((i) => i.escalaId);
+            const pg = pagamentos[c.id];
             return (
               <li key={c.id}>
                 <div className="flex flex-wrap items-center gap-3 px-3 py-2.5 text-[12.5px]">
@@ -141,6 +165,18 @@ function Caches({ caches, admin, periodo }: { caches: CachesDaPessoa[]; admin: b
                     <span className="truncate font-medium">{c.nome}</span>
                     <span className="shrink-0 text-[11.5px] text-muted">{c.turnos} turno(s)</span>
                   </button>
+                  {admin &&
+                    (pg?.pixChave ? (
+                      <BotaoCopiar
+                        texto={pg.pixChave}
+                        rotulo="Pix"
+                        titulo={`Copiar o Pix de ${c.nome.split(" ")[0]}${pg.pixTipo ? ` (${NOME_TIPO_PIX[pg.pixTipo]})` : ""}: ${pg.pixChave}`}
+                      />
+                    ) : (
+                      <button type="button" onClick={() => setAberta(c.id)} className="shrink-0 text-[11.5px] text-[#E8B04A] hover:underline print:hidden">
+                        sem Pix
+                      </button>
+                    ))}
                   <span className="w-28 whitespace-nowrap text-right tabular-nums text-muted">total {reais(c.total, true)}</span>
                   <span className={`w-40 whitespace-nowrap text-right tabular-nums ${c.aPagar ? "font-semibold text-[#E8B04A]" : "text-ok"}`}>{c.aPagar ? `${reais(c.aPagar)} a pagar` : "tudo pago"}</span>
                   {admin && (
@@ -151,6 +187,11 @@ function Caches({ caches, admin, periodo }: { caches: CachesDaPessoa[]; admin: b
                 </div>
                 {abrir && (
                   <ul className="border-t border-line bg-surface/50 px-3 py-1.5">
+                    {admin && (
+                      <li className="border-b border-line pb-2.5 pt-1.5">
+                        <DadosPagamento p={pg} nome={c.nome} />
+                      </li>
+                    )}
                     {c.itens.map((i) => (
                       <li key={i.escalaId} className="flex flex-wrap items-center gap-3 py-1.5 text-[12px]">
                         {admin && !i.pago && i.valor > 0 ? (
@@ -206,7 +247,21 @@ function Caches({ caches, admin, periodo }: { caches: CachesDaPessoa[]; admin: b
   );
 }
 
-export function FinanceiroAtivacao({ d, periodo, filtros, opcoes, admin }: { d: DadosFinanceiro; periodo: Periodo; filtros: Filtros; opcoes: OpcoesFiltro; admin: boolean }) {
+export function FinanceiroAtivacao({
+  d,
+  periodo,
+  filtros,
+  opcoes,
+  admin,
+  pagamentos,
+}: {
+  d: DadosFinanceiro;
+  periodo: Periodo;
+  filtros: Filtros;
+  opcoes: OpcoesFiltro;
+  admin: boolean;
+  pagamentos: Record<string, Pagamento>;
+}) {
   const t = d.total;
   const [agrupar, setAgrupar] = useState<Agrupar>("marca");
   const temFiltro = [filtros.marca, filtros.evento, filtros.projeto, filtros.cidade, filtros.pessoa].some(Boolean);
@@ -401,7 +456,7 @@ export function FinanceiroAtivacao({ d, periodo, filtros, opcoes, admin }: { d: 
             </div>
           </Secao>
 
-          <Caches caches={d.caches} admin={admin} periodo={periodo} />
+          <Caches caches={d.caches} admin={admin} periodo={periodo} pagamentos={pagamentos} />
 
           <p className="mt-6 text-[11.5px] leading-relaxed text-faint">
             Entram ações aprovadas, realizadas, não realizadas e canceladas. Gasto = custos lançados + cachê de quem fez check-in no app. Resultado = retorno − gasto. Margem = resultado ÷ retorno. ROI = (retorno −

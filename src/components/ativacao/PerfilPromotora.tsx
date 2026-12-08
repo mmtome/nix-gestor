@@ -19,10 +19,11 @@ import {
   reais,
   situacaoExibida,
   type AcaoTela,
+  type Pagamento,
   type Periodo,
 } from "@/lib/ativacao/regras";
 import { type LinhaMonitor } from "@/lib/ativacao/visoes";
-import { BarraPeriodo, Cartao, Kpi, Secao, Vazio } from "./pecas";
+import { BarraPeriodo, Cartao, DadosPagamento, Kpi, Secao, Vazio } from "./pecas";
 import { SeloHoje, linkWhatsapp, quando } from "./Promotoras";
 
 type Pessoa = { id: string; nome: string; cidade: string; whatsapp: string; cache: number | null; ativa: boolean; exemplo: boolean; observacao: string };
@@ -45,7 +46,22 @@ function CopiarLink({ token }: { token: string }) {
   );
 }
 
-export function PerfilPromotora({ pessoa, linha, acoes, proximas, periodo }: { pessoa: Pessoa; linha: LinhaMonitor; acoes: AcaoTela[]; proximas: AcaoTela[]; periodo: Periodo }) {
+export function PerfilPromotora({
+  pessoa,
+  linha,
+  acoes,
+  proximas,
+  periodo,
+  pagamento,
+}: {
+  pessoa: Pessoa;
+  linha: LinhaMonitor;
+  acoes: AcaoTela[];
+  proximas: AcaoTela[];
+  periodo: Periodo;
+  /** Só vem para administrador (undefined = não mostra). */
+  pagamento?: Pagamento | null;
+}) {
   const zap = linkWhatsapp(pessoa.whatsapp);
   const minha = (a: AcaoTela) => a.escalas.find((e) => e.promotora.id === pessoa.id)!;
   const historico = [...acoes].sort((x, y) => y.dia.localeCompare(x.dia) || (y.inicio ?? "").localeCompare(x.inicio ?? ""));
@@ -89,6 +105,12 @@ export function PerfilPromotora({ pessoa, linha, acoes, proximas, periodo }: { p
           Editar cadastro
         </Link>
       </div>
+
+      {pagamento !== undefined && (
+        <Cartao titulo="Dados de pagamento" className="mt-4">
+          <DadosPagamento p={pagamento} nome={pessoa.nome} />
+        </Cartao>
+      )}
 
       <div className="mt-4">
         <BarraPeriodo periodo={periodo} />

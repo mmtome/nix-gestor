@@ -1,5 +1,5 @@
 import { requireUser } from "@/lib/auth";
-import { acoesEntre, lerCadastros, opcoesDeFiltro } from "@/lib/ativacao/dados";
+import { acoesEntre, lerCadastros, lerPagamentos, opcoesDeFiltro } from "@/lib/ativacao/dados";
 import { hojeBR, lerPeriodoAtiv } from "@/lib/ativacao/regras";
 import { aplicarFiltros, lerFiltros, montarFinanceiro } from "@/lib/ativacao/visoes";
 import { FinanceiroAtivacao } from "@/components/ativacao/FinanceiroAtivacao";
@@ -15,5 +15,8 @@ export default async function FinanceiroPage({ searchParams }: Props) {
   const filtros = lerFiltros(q);
   const [todas, cadastros] = await Promise.all([acoesEntre(periodo.de, periodo.ate), lerCadastros()]);
   const dados = montarFinanceiro(aplicarFiltros(todas, filtros));
-  return <FinanceiroAtivacao d={dados} periodo={periodo} filtros={filtros} opcoes={opcoesDeFiltro(cadastros, todas)} admin={user.role === "ADMIN"} />;
+  const admin = user.role === "ADMIN";
+  // Pix e conta de quem tem cachê no período: só para administrador (quem paga).
+  const pagamentos = admin && dados.caches.length ? await lerPagamentos(dados.caches.map((c) => c.id)) : {};
+  return <FinanceiroAtivacao d={dados} periodo={periodo} filtros={filtros} opcoes={opcoesDeFiltro(cadastros, todas)} admin={admin} pagamentos={pagamentos} />;
 }

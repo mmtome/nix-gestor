@@ -141,6 +141,7 @@ model Task {
    * /**
    * /**
    * /**
+   * /**
    * /* O check de aprovação é a única ação manual: a partir dele, o post sobe
    * sozinho quando `dueAt` chegar. Ver src/lib/publicador.ts.
    */
@@ -840,6 +841,19 @@ model AtivPromotora {
   ativa         Boolean      @default(true)
   exemplo       Boolean      @default(false)
   criadoEm      DateTime     @default(now())
+  /// Dados de pagamento (só administradores veem e mudam). pixTipo: cpf | cnpj | celular | email | aleatoria.
+  pixTipo       String       @default("")
+  pixChave      String       @default("")
+  /// Titular da conta, quando não é a própria pessoa.
+  titular       String       @default("")
+  /// CPF ou CNPJ de quem recebe (recibo, RPA, nota).
+  documento     String       @default("")
+  banco         String       @default("")
+  agencia       String       @default("")
+  conta         String       @default("")
+  /// Última mudança nos dados de pagamento (quando e por quem).
+  pagamentoEm   DateTime?
+  pagamentoPor  String?
   escalas       AtivEscala[]
 }
 

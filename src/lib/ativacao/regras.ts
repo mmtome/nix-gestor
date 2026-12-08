@@ -348,6 +348,82 @@ export const pct = (v: number | null, casas = 1) =>
 export const decimal = (v: number | null, casas = 1) =>
   v === null || !Number.isFinite(v) ? "—" : v.toLocaleString(PT, { maximumFractionDigits: casas, minimumFractionDigits: casas });
 
+/* -------------------------------------------------------------------------- */
+/* Dados de pagamento da equipe                                                */
+/* -------------------------------------------------------------------------- */
+
+export const TIPOS_PIX = ["cpf", "cnpj", "celular", "email", "aleatoria"] as const;
+export type TipoPix = (typeof TIPOS_PIX)[number];
+export const NOME_TIPO_PIX: Record<TipoPix, string> = { cpf: "CPF", cnpj: "CNPJ", celular: "Celular", email: "E-mail", aleatoria: "Chave aleatória" };
+export const ehTipoPix = (t: string): t is TipoPix => (TIPOS_PIX as readonly string[]).includes(t);
+
+/** Como pagar a pessoa. Só vai para a tela de administradores. */
+export type Pagamento = {
+  pixTipo: TipoPix | "";
+  pixChave: string;
+  titular: string;
+  documento: string;
+  banco: string;
+  agencia: string;
+  conta: string;
+  atualizadoEm: string | null;
+  atualizadoPor: string | null;
+};
+
+const soDigitos = (t: string) => t.replace(/\D/g, "");
+
+export function cpfValido(texto: string): boolean {
+  const d = soDigitos(texto);
+  if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+  for (const n of [9, 10]) {
+    let s = 0;
+    for (let i = 0; i < n; i++) s += Number(d[i]) * (n + 1 - i);
+    if (((s * 10) % 11) % 10 !== Number(d[n])) return false;
+  }
+  return true;
+}
+
+/** CNPJ numérico ou o alfanumérico (Receita, a partir de jul/2026): 12 letras/números + 2 dígitos. */
+export function cnpjValido(texto: string): boolean {
+  const c = texto.toUpperCase().replace(/[\s./-]/g, "");
+  if (!/^[0-9A-Z]{12}\d{2}$/.test(c) || /^(\d)\1{13}$/.test(c)) return false;
+  const valor = (i: number) => c.charCodeAt(i) - 48;
+  for (const n of [12, 13]) {
+    let s = 0;
+    for (let i = 0; i < n; i++) s += valor(i) * (((n - 1 - i) % 8) + 2);
+    const r = s % 11;
+    if ((r < 2 ? 0 : 11 - r) !== valor(n)) return false;
+  }
+  return true;
+}
+
+/** Confere a chave Pix pelo tipo. Devolve o erro em português, ou null se estiver certa. */
+export function erroNaChavePix(tipo: TipoPix, chave: string): string | null {
+  const c = chave.trim();
+  switch (tipo) {
+    case "cpf":
+      return cpfValido(c) ? null : "A chave Pix não é um CPF válido. Confira os números.";
+    case "cnpj":
+      return cnpjValido(c) ? null : "A chave Pix não é um CNPJ válido. Confira os números.";
+    case "celular": {
+      const d = soDigitos(c);
+      return d.length === 11 || (d.length === 13 && d.startsWith("55")) ? null : "Chave Pix de celular: DDD + 9 dígitos, como (34) 99999-9999.";
+    }
+    case "email":
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c) ? null : "A chave Pix não é um e-mail válido.";
+    case "aleatoria":
+      return /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i.test(c) ? null : "Chave aleatória: 32 letras e números, com ou sem traços.";
+  }
+}
+
+/** "Pix CPF · 123.456.789-09", "Banco do Brasil · ag. 1234 · c/c 5678-9" ou null (nada cadastrado). */
+export function resumoPagamento(p: Pick<Pagamento, "pixTipo" | "pixChave" | "banco" | "agencia" | "conta"> | null | undefined): string | null {
+  if (!p) return null;
+  if (p.pixChave) return `Pix ${p.pixTipo ? NOME_TIPO_PIX[p.pixTipo] : ""} · ${p.pixChave}`.replace("  ", " ");
+  const conta = [p.banco, p.agencia && `ag. ${p.agencia}`, p.conta && `conta ${p.conta}`].filter(Boolean).join(" · ");
+  return conta || null;
+}
+
 /** Divisão que devolve null quando não há base. */
 export const razao = (a: number, b: number) => (b > 0 ? a / b : null);
 export const porcentagem = (a: number, b: number) => (b > 0 ? (a / b) * 100 : null);

@@ -4,10 +4,12 @@ import { db } from "@/lib/db";
 import {
   diaDe,
   ehSituacao,
+  ehTipoPix,
   ETAPAS_FOTO,
   type AcaoTela,
   type EscalaTela,
   type EtapaFoto,
+  type Pagamento,
   type Ref,
   type TipoLancamento,
   tituloCidade,
@@ -177,6 +179,33 @@ export async function lerCadastros(): Promise<Cadastros> {
     usuarios: usuarios.map((u) => ({ id: u.id, nome: u.name })),
     projetos: projetos.map((p) => ({ id: p.id, nome: p.name })),
   };
+}
+
+/**
+ * Dados de pagamento da equipe, por id da pessoa. Só para telas de administrador:
+ * nunca junte isto a lerCadastros (que vai para todo usuário logado).
+ */
+export async function lerPagamentos(ids?: string[]): Promise<Record<string, Pagamento>> {
+  const lista = await db.ativPromotora.findMany({
+    where: ids ? { id: { in: ids } } : undefined,
+    select: { id: true, pixTipo: true, pixChave: true, titular: true, documento: true, banco: true, agencia: true, conta: true, pagamentoEm: true, pagamentoPor: true },
+  });
+  return Object.fromEntries(
+    lista.map((p) => [
+      p.id,
+      {
+        pixTipo: ehTipoPix(p.pixTipo) ? p.pixTipo : "",
+        pixChave: p.pixChave,
+        titular: p.titular,
+        documento: p.documento,
+        banco: p.banco,
+        agencia: p.agencia,
+        conta: p.conta,
+        atualizadoEm: p.pagamentoEm?.toISOString() ?? null,
+        atualizadoPor: p.pagamentoPor,
+      },
+    ]),
+  );
 }
 
 /** Opções dos filtros comuns, a partir dos cadastros e das ações carregadas. */

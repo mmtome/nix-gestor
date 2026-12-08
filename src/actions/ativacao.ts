@@ -12,8 +12,12 @@ import {
   COMANDOS,
   NOME_SITUACAO,
   comandosPossiveis,
+  TIPOS_PIX,
+  cnpjValido,
+  cpfValido,
   diaValido,
   ehSituacao,
+  erroNaChavePix,
   horaValida,
   lerCoordenadas,
   lerReais,
@@ -671,6 +675,26 @@ export async function salvarMarca(input: { id?: string; nome: string; contato: s
   }
 }
 
+const pagamentoSchema = z
+  .object({
+    pixTipo: z.enum(["", ...TIPOS_PIX], { message: "Tipo de chave Pix inválido." }),
+    pixChave: texto(140),
+    titular: texto(100),
+    documento: texto(20),
+    banco: texto(80),
+    agencia: texto(20),
+    conta: texto(30),
+  })
+  .transform((p) => ({ ...p, pixTipo: p.pixChave ? p.pixTipo : ("" as const) }))
+  .superRefine((p, ctx) => {
+    if (p.pixChave && !p.pixTipo) ctx.addIssue({ code: "custom", message: "Escolha o tipo da chave Pix." });
+    const erroPix = p.pixChave && p.pixTipo ? erroNaChavePix(p.pixTipo, p.pixChave) : null;
+    if (erroPix) ctx.addIssue({ code: "custom", message: erroPix });
+    if (p.documento && !cpfValido(p.documento) && !cnpjValido(p.documento)) ctx.addIssue({ code: "custom", message: "CPF ou CNPJ inválido. Confira os números." });
+  });
+
+export type PagamentoEntrada = z.input<typeof pagamentoSchema>;
+
 export async function salvarPromotora(input: {
   id?: string;
   nome: string;
@@ -679,9 +703,11 @@ export async function salvarPromotora(input: {
   cache: string;
   observacao: string;
   ativa: boolean;
+  /** Só administrador manda (e vê). Sem isto, os dados de pagamento ficam como estão. */
+  pagamento?: PagamentoEntrada;
 }): Promise<Resultado<{ id: string }>> {
   try {
-    await requireUser();
+    const user = await requireUser();
     const d = z
       .object({
         id: z.string().min(1).optional(),
@@ -691,9 +717,24 @@ export async function salvarPromotora(input: {
         cache: dinheiro("Cachê"),
         observacao: texto(500),
         ativa: z.boolean(),
+        pagamento: pagamentoSchema.optional(),
       })
       .parse(input);
-    const dados = { nome: d.nome, whatsapp: d.whatsapp, cidade: d.cidade, cacheCentavos: d.cache, observacao: d.observacao, ativa: d.ativa };
+    if (d.pagamento) exigirAdmin(user, "mudar os dados de pagamento");
+    const dados: Prisma.AtivPromotoraUncheckedCreateInput = { nome: d.nome, whatsapp: d.whatsapp, cidade: d.cidade, cacheCentavos: d.cache, observacao: d.observacao, ativa: d.ativa };
+    if (d.pagamento) {
+      const antes = d.id
+        ? await db.ativPromotora.findUnique({
+            where: { id: d.id },
+            select: { pixTipo: true, pixChave: true, titular: true, documento: true, banco: true, agencia: true, conta: true },
+          })
+        : null;
+      const mudou = antes
+        ? (Object.keys(d.pagamento) as (keyof typeof d.pagamento)[]).some((k) => antes[k] !== d.pagamento![k])
+        : Object.values(d.pagamento).some(Boolean);
+      Object.assign(dados, d.pagamento);
+      if (mudou) Object.assign(dados, { pagamentoEm: new Date(), pagamentoPor: user.name });
+    }
     const salvo = d.id ? await db.ativPromotora.update({ where: { id: d.id }, data: dados }) : await db.ativPromotora.create({ data: dados });
     refreshAll();
     return { ok: true, id: salvo.id };

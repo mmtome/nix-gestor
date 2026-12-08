@@ -1,7 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  cnpjValido,
   comandosPossiveis,
+  cpfValido,
+  erroNaChavePix,
+  resumoPagamento,
   distanciaMetros,
   financeiroDaAcao,
   lerCoordenadas,
@@ -218,4 +222,30 @@ test("painel e ranking: realização, conversão, nota da promotora", () => {
 test("cidade com grafias diferentes", () => {
   assert.equal(tituloCidade("PATOS DE MINAS"), "Patos de Minas");
   assert.equal(tituloCidade("  uberlândia "), "Uberlândia");
+});
+
+test("dados de pagamento: CPF, CNPJ e chave Pix", () => {
+  assert.equal(cpfValido("529.982.247-25"), true);
+  assert.equal(cpfValido("52998224725"), true);
+  assert.equal(cpfValido("529.982.247-26"), false, "dígito errado");
+  assert.equal(cpfValido("111.111.111-11"), false, "todos iguais");
+  assert.equal(cnpjValido("11.222.333/0001-81"), true);
+  assert.equal(cnpjValido("11.222.333/0001-82"), false);
+  assert.equal(cnpjValido("12.ABC.345/01DE-35"), true, "CNPJ alfanumérico");
+  assert.equal(cnpjValido("12.abc.345/01de-35"), true, "minúsculas");
+
+  assert.equal(erroNaChavePix("cpf", "529.982.247-25"), null);
+  assert.match(erroNaChavePix("cpf", "123.456.789-00") ?? "", /CPF/);
+  assert.equal(erroNaChavePix("celular", "(34) 99666-7023"), null);
+  assert.equal(erroNaChavePix("celular", "+55 34 99666-7023"), null);
+  assert.notEqual(erroNaChavePix("celular", "3433221100"), null, "fixo não é celular");
+  assert.equal(erroNaChavePix("email", "ana@exemplo.com"), null);
+  assert.notEqual(erroNaChavePix("email", "ana@exemplo"), null);
+  assert.equal(erroNaChavePix("aleatoria", "123e4567-e89b-12d3-a456-426614174000"), null);
+  assert.notEqual(erroNaChavePix("aleatoria", "123e4567"), null);
+
+  const vazio = { pixTipo: "" as const, pixChave: "", banco: "", agencia: "", conta: "" };
+  assert.equal(resumoPagamento(vazio), null);
+  assert.equal(resumoPagamento({ ...vazio, pixTipo: "cpf", pixChave: "529.982.247-25" }), "Pix CPF · 529.982.247-25");
+  assert.equal(resumoPagamento({ ...vazio, banco: "Banco do Brasil", agencia: "1234", conta: "5678-9" }), "Banco do Brasil · ag. 1234 · conta 5678-9");
 });
