@@ -128,6 +128,13 @@ input[type="time"] {
   textarea {
     font-size: 16px;
   }
+  /* Com 16 px a data encosta no ícone do calendário (Android): ícone menor e colado. */
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    margin-inline-start: 2px;
+    padding: 0;
+    width: 13px;
+    height: 13px;
+  }
 }
 
 /* Conteúdo rich-text (descrições e comentários) --------------------------- */
