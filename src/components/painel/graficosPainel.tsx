@@ -626,7 +626,7 @@ export function Segmentada({
           </div>
         ))}
       </div>
-      <ul className={`mt-4 grid gap-x-5 gap-y-2.5 text-[12.5px] ${duasColunas ? "sm:grid-cols-2 print:grid-cols-2" : ""}`}>
+      <ul className={`mt-4 grid grid-cols-1 gap-x-5 gap-y-2.5 text-[12.5px] ${duasColunas ? "sm:grid-cols-2 print:grid-cols-2" : ""}`}>
         {visiveis.map((p, k) => (
           <li key={p.rotulo} className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: SERIE[k] }} />
