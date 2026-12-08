@@ -86,7 +86,7 @@ export function MolduraPainel({
     <div className="h-full overflow-y-auto print:h-auto print:overflow-visible">
       <div className="z-20 border-b border-line bg-ink/90 backdrop-blur sm:sticky sm:top-0 print:hidden">
         <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6">
-          <CalendarRange className="h-4 w-4 text-muted" />
+          <CalendarRange className="hidden h-4 w-4 text-muted sm:block" />
           <div className="flex flex-wrap rounded-lg border border-line bg-graphite p-0.5" role="group" aria-label="Atalhos de período">
             {PRESETS.map((p) => (
               <button

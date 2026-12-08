@@ -174,7 +174,7 @@ export function BarraPeriodo({ periodo, children }: { periodo: Periodo; children
           if (de && ate) ir({ de, ate });
         }}
       >
-        <CalendarRange className="h-4 w-4 shrink-0 text-muted" />
+        <CalendarRange className="hidden h-4 w-4 shrink-0 text-muted sm:block" />
         <input type="date" value={de} onChange={(e) => setDe(e.target.value)} className="field min-w-0 flex-1 px-2 py-1.5 text-[12.5px] sm:w-[9.5rem] sm:flex-none sm:px-3" aria-label="De" />
         <span className="text-[12px] text-muted">até</span>
         <input type="date" value={ate} onChange={(e) => setAte(e.target.value)} className="field min-w-0 flex-1 px-2 py-1.5 text-[12.5px] sm:w-[9.5rem] sm:flex-none sm:px-3" aria-label="Até" />
