@@ -29,7 +29,8 @@ export async function GET(_req: Request, { params }: Ctx) {
     nome: p.nome,
     tipo: p.tipo,
     origemNome: p.origemNome,
-    secao: p.secao,
+    // A seção padrão do Asana ("Seção sem título" / "Untitled section") não diz nada.
+    secao: p.secao && !/^(se[cç][aã]o sem t[ií]tulo|untitled section|\(no section\))$/i.test(p.secao) ? p.secao : null,
     url: p.url,
     descricao: p.descricao,
     etiquetas: p.etiquetas,

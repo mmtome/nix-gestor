@@ -478,14 +478,24 @@ export async function sincronizarEspelho(opts: {
     for (const pid of lidas) if (pid) resumos.get(pid)!.lidas++;
 
     // 3. cópia dos arquivos (os mais recentes primeiro)
+    // Em lotes, até o tempo acabar (cada arquivo é tentado uma vez por passada).
     const conta = new Map<string, { n: number; bytes: number }>();
-    if (Date.now() < fimCopia) {
+    const tentados: string[] = [];
+    while (Date.now() < fimCopia) {
       const pendentes = await db.asanaAnexo.findMany({
-        where: { arquivoKey: null, host: "asana", tentativas: { lt: 3 }, peca: { projectId: { in: travados } } },
+        where: {
+          arquivoKey: null,
+          host: "asana",
+          tentativas: { lt: 3 },
+          peca: { projectId: { in: travados } },
+          ...(tentados.length ? { id: { notIn: tentados } } : {}),
+        },
         orderBy: [{ peca: { prazoDia: { sort: "desc", nulls: "last" } } }, { criadoEm: "desc" }],
-        take: 400,
+        take: 120,
         select: { id: true, gid: true, nome: true, tamanho: true, peca: { select: { gid: true, projectId: true } } },
       });
+      if (!pendentes.length) break;
+      tentados.push(...pendentes.map((a) => a.id));
       await emParalelo(pendentes, COPIAS_JUNTAS, fimCopia, (a) => copiar(token, a, conta));
     }
     for (const [pid, c] of conta) {
