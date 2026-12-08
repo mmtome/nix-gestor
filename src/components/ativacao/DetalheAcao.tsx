@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
+  CalendarClock,
   Camera,
   Check,
   CheckCircle2,
@@ -29,7 +30,9 @@ import {
   escalar,
   excluirAcao,
   excluirLancamento,
+  excluirOcorrencia,
   lancar,
+  moverAcao,
   mudarSituacao,
   removerDaEscala,
   salvarPublicoReal,
@@ -95,6 +98,7 @@ export function DetalheAcao({
   const [escalando, setEscalando] = useState(false);
   const [corrigindo, setCorrigindo] = useState<EscalaTela | null>(null);
   const [duplicando, setDuplicando] = useState(false);
+  const [movendo, setMovendo] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
 
@@ -170,6 +174,17 @@ export function DetalheAcao({
           <button type="button" onClick={() => setEditar(true)} className="btn-ghost" disabled={!admin && !["rascunho", "ajuste", "pendente"].includes(a.situacao)} title={!admin && !["rascunho", "ajuste", "pendente"].includes(a.situacao) ? "Depois de aprovada, só administradores editam." : undefined}>
             <Pencil className="h-4 w-4" /> Editar
           </button>
+          {!["realizada", "nao_realizada", "cancelada", "reprovada"].includes(a.situacao) && (
+            <button
+              type="button"
+              onClick={() => setMovendo(true)}
+              className="btn-ghost"
+              disabled={!admin && !["rascunho", "ajuste", "pendente"].includes(a.situacao)}
+              title={!admin && !["rascunho", "ajuste", "pendente"].includes(a.situacao) ? "Depois de aprovada, só administradores mudam o dia." : "Mudar o dia ou o horário (a equipe vai junto)"}
+            >
+              <CalendarClock className="h-4 w-4" /> Mover
+            </button>
+          )}
           <button type="button" onClick={() => setDuplicando(true)} className="btn-ghost" title="Criar uma cópia em outra data">
             <CopyPlus className="h-4 w-4" /> Duplicar
           </button>
@@ -360,6 +375,7 @@ export function DetalheAcao({
       {escalando && <ModalEscalar acao={a} cadastros={cadastros} aoFechar={() => setEscalando(false)} aoConcluir={() => (setEscalando(false), router.refresh())} />}
       {corrigindo && <ModalCorrigir e={corrigindo} aoFechar={() => setCorrigindo(null)} aoConcluir={() => (setCorrigindo(null), router.refresh())} />}
       {duplicando && <ModalDuplicar acao={a} aoFechar={() => setDuplicando(false)} />}
+      {movendo && <ModalMover acao={a} aoFechar={() => setMovendo(false)} />}
     </div>
   );
 }
@@ -732,6 +748,58 @@ function ModalComando({ acao, comando, aoFechar, aoConcluir }: { acao: AcaoTela;
   );
 }
 
+function ModalMover({ acao, aoFechar }: { acao: AcaoTela; aoFechar: () => void }) {
+  const router = useRouter();
+  const [dia, setDia] = useState(acao.dia);
+  const [inicio, setInicio] = useState(acao.inicio ?? "");
+  const [fim, setFim] = useState(acao.fim ?? "");
+  const [erro, setErro] = useState<string | null>(null);
+  const [pendente, iniciar] = useTransition();
+  return (
+    <Modal open onClose={aoFechar} title="Mover ação">
+      <p className="mb-3 text-[12.5px] text-dim">
+        Muda o dia e o horário. A equipe escalada, os links do app, as fotos e os lançamentos continuam com a ação. Avise a equipe da
+        nova data.
+      </p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Campo rotulo="Novo dia">
+          <input type="date" className="field" value={dia} onChange={(e) => setDia(e.target.value)} required />
+        </Campo>
+        <Campo rotulo="Início">
+          <input type="time" className="field" value={inicio} onChange={(e) => setInicio(e.target.value)} />
+        </Campo>
+        <Campo rotulo="Fim">
+          <input type="time" className="field" value={fim} onChange={(e) => setFim(e.target.value)} />
+        </Campo>
+      </div>
+      <div className="mt-3">
+        <Erro>{erro}</Erro>
+      </div>
+      <div className="mt-4 flex justify-end gap-2">
+        <button type="button" onClick={aoFechar} className="btn-ghost">
+          Cancelar
+        </button>
+        <button
+          type="button"
+          disabled={pendente || !dia}
+          className="btn-primary"
+          onClick={() =>
+            iniciar(async () => {
+              const r = await moverAcao({ id: acao.id, dia, inicio: inicio || null, fim: fim || null });
+              if (r.ok) {
+                aoFechar();
+                router.refresh();
+              } else setErro(r.erro);
+            })
+          }
+        >
+          {pendente && <Loader2 className="h-4 w-4 animate-spin" />} Mover
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
 function ModalDuplicar({ acao, aoFechar }: { acao: AcaoTela; aoFechar: () => void }) {
   const router = useRouter();
   const [dia, setDia] = useState(hojeBR() > acao.dia ? hojeBR() : acao.dia);
@@ -797,7 +865,7 @@ function Fotos({ acao, rodar }: { acao: AcaoTela; rodar: (fn: () => Promise<{ ok
                     <figcaption className="truncate px-1.5 py-1 text-[10.5px] text-muted">
                       {f.quem.split(" ")[0]} · {horaDe(f.em)}
                     </figcaption>
-                    <div className="absolute right-1 top-1 hidden rounded bg-ink/80 group-hover:block print:hidden">
+                    <div className="absolute right-1 top-1 rounded bg-ink/80 print:hidden [@media(hover:hover)]:hidden [@media(hover:hover)]:group-hover:block">
                       <ConfirmarDuasVezes
                         rotulo={<Trash2 className="h-3.5 w-3.5" />}
                         confirmar="Apagar?"
@@ -828,7 +896,7 @@ function Ocorrencias({ acao, rodar }: { acao: AcaoTela; rodar: (fn: () => Promis
     <Secao titulo="Ocorrências" subtitulo="Registradas pela equipe no app. Trate cada uma para sair das pendências.">
       <ul className="space-y-2">
         {todas.map((o) => (
-          <li key={o.id} className="card flex flex-wrap items-start gap-3 p-3.5">
+          <li key={o.id} className="card flex items-start gap-3 p-3.5">
             <AlertTriangle className={`mt-0.5 h-4 w-4 shrink-0 ${o.tratada ? "text-faint" : "text-warn"}`} />
             <div className="min-w-0 flex-1">
               <div className="text-[13px] font-medium">
@@ -862,6 +930,9 @@ function Ocorrencias({ acao, rodar }: { acao: AcaoTela; rodar: (fn: () => Promis
                 </form>
               )}
             </div>
+            <div className="shrink-0 print:hidden" title="Apagar ocorrência registrada por engano">
+              <ConfirmarDuasVezes rotulo={<Trash2 className="h-3.5 w-3.5" />} confirmar="Apagar?" onConfirmar={() => rodar(() => excluirOcorrencia(o.id))} />
+            </div>
           </li>
         ))}
       </ul>
@@ -877,7 +948,9 @@ function Lancamentos({ acao: a, rodar }: { acao: AcaoTela; rodar: (fn: () => Pro
   const [tipo, setTipo] = useState<TipoLancamento>("custo");
   const [f, setF] = useState({ categoria: "", valor: "", dia: a.dia, documento: "", descricao: "" });
   const [aberto, setAberto] = useState(false);
+  const [editando, setEditando] = useState<string | null>(null);
   const caches = a.escalas.filter((e) => e.checkin && e.cache);
+  const limpar = () => setF({ categoria: "", valor: "", dia: a.dia, documento: "", descricao: "" });
   const muda = (k: keyof typeof f) => (ev: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF((v) => ({ ...v, [k]: ev.target.value }));
 
   return (
@@ -923,7 +996,27 @@ function Lancamentos({ acao: a, rodar }: { acao: AcaoTela; rodar: (fn: () => Pro
                     {l.tipo === "custo" ? "−" : "+"}
                     {reais(l.valor)}
                   </td>
-                  <td className="px-1 text-right print:hidden">
+                  <td className="whitespace-nowrap px-1 text-right print:hidden">
+                    <button
+                      type="button"
+                      className="rounded p-1.5 text-muted transition hover:bg-surface hover:text-text"
+                      title="Corrigir lançamento"
+                      aria-label="Corrigir lançamento"
+                      onClick={() => {
+                        setEditando(l.id);
+                        setTipo(l.tipo);
+                        setF({
+                          categoria: l.categoria,
+                          valor: (l.valor / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+                          dia: l.dia,
+                          documento: l.documento,
+                          descricao: l.descricao,
+                        });
+                        setAberto(true);
+                      }}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
                     <ConfirmarDuasVezes rotulo={<Trash2 className="h-3.5 w-3.5" />} confirmar="Apagar?" onConfirmar={() => rodar(() => excluirLancamento(l.id))} />
                   </td>
                 </tr>
@@ -934,7 +1027,15 @@ function Lancamentos({ acao: a, rodar }: { acao: AcaoTela; rodar: (fn: () => Pro
       )}
 
       {!aberto ? (
-        <button type="button" onClick={() => setAberto(true)} className="btn-ghost mt-3 print:hidden">
+        <button
+          type="button"
+          onClick={() => {
+            setEditando(null);
+            limpar();
+            setAberto(true);
+          }}
+          className="btn-ghost mt-3 print:hidden"
+        >
           <Plus className="h-4 w-4" /> Lançar custo ou retorno
         </button>
       ) : (
@@ -943,8 +1044,14 @@ function Lancamentos({ acao: a, rodar }: { acao: AcaoTela; rodar: (fn: () => Pro
           onSubmit={(e) => {
             e.preventDefault();
             rodar(async () => {
-              const r = await lancar({ acaoId: a.id, tipo, ...f });
-              if (r.ok) setF({ categoria: "", valor: "", dia: a.dia, documento: "", descricao: "" });
+              const r = await lancar({ id: editando ?? undefined, acaoId: a.id, tipo, ...f });
+              if (r.ok) {
+                limpar();
+                if (editando) {
+                  setEditando(null);
+                  setAberto(false);
+                }
+              }
               return r;
             });
           }}
@@ -983,11 +1090,18 @@ function Lancamentos({ acao: a, rodar }: { acao: AcaoTela; rodar: (fn: () => Pro
             <input className="field" value={f.descricao} onChange={muda("descricao")} maxLength={300} />
           </Campo>
           <div className="flex justify-end gap-2 sm:col-span-6">
-            <button type="button" onClick={() => setAberto(false)} className="btn-ghost">
+            <button
+              type="button"
+              onClick={() => {
+                setAberto(false);
+                setEditando(null);
+              }}
+              className="btn-ghost"
+            >
               Fechar
             </button>
             <button type="submit" className="btn-primary">
-              Lançar
+              {editando ? "Salvar correção" : "Lançar"}
             </button>
           </div>
         </form>

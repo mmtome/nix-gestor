@@ -139,7 +139,7 @@ export function ListaAcoes({
       {visiveis.length === 0 ? (
         <div className="mt-3">
           <Vazio>
-            Nenhuma ação neste recorte. {acoes.length === 0 && "Crie a primeira em “Nova ação” ou gere dados de exemplo em Cadastros."}
+            Nenhuma ação neste recorte. {acoes.length === 0 && "Crie a primeira em “Nova ação” (cadastre antes eventos, marcas e equipe em Cadastros)."}
           </Vazio>
         </div>
       ) : (

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CalendarDays, Loader2, Pencil, Plus, Sparkles, Tag, Trash2 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
-import { apagarExemplo, criarExemplo, excluirCadastro, salvarEvento, salvarMarca, salvarPromotora } from "@/actions/ativacao";
+import { apagarExemplo, excluirCadastro, salvarEvento, salvarMarca, salvarPromotora } from "@/actions/ativacao";
 import { mostrarDia, reais } from "@/lib/ativacao/regras";
 import type { Cadastros } from "@/lib/ativacao/dados";
 import { Campo, ConfirmarDuasVezes, Erro, Secao, Vazio } from "./pecas";
@@ -179,22 +179,15 @@ export function CadastrosAtivacao({ c, admin, exemplos }: { c: Cadastros; admin:
         )}
       </Secao>
 
-      {admin && (
-        <Secao titulo="Dados de exemplo" subtitulo="Ações, marcas, eventos e equipe fictícios (marcados como “exemplo”) para ver o painel e o relatório funcionando.">
+      {/* A aba começa limpa: só aparece se ainda houver dado de exemplo, para apagar. */}
+      {admin && exemplos > 0 && (
+        <Secao titulo="Dados de exemplo" subtitulo="Ações, marcas, eventos e equipe fictícios (marcados como “exemplo”).">
           <div className="card flex flex-wrap items-center gap-3 p-4">
             <Sparkles className="h-5 w-5 text-warn" />
             <p className="min-w-[14rem] flex-1 text-[12.5px] text-dim">
-              {exemplos
-                ? `Há ${exemplos} ação(ões) de exemplo. Quando não precisar mais, apague todas de uma vez: os cadastros reais não são afetados.`
-                : "Gera ~40 ações fictícias (passadas, de hoje e futuras) com equipe, fotos desenhadas, números, ocorrências e custos."}
+              {`Há ${exemplos} ação(ões) de exemplo. Apague todas de uma vez: os cadastros reais não são afetados.`}
             </p>
-            {exemplos ? (
-              <ConfirmarDuasVezes rotulo={<><Trash2 className="h-4 w-4" /> Apagar dados de exemplo</>} confirmar="Apagar tudo que é exemplo?" disabled={pendente} onConfirmar={() => rodar(apagarExemplo)} />
-            ) : (
-              <button type="button" className="btn-primary" disabled={pendente} onClick={() => rodar(criarExemplo)}>
-                {pendente ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} Gerar dados de exemplo
-              </button>
-            )}
+            <ConfirmarDuasVezes rotulo={<><Trash2 className="h-4 w-4" /> Apagar dados de exemplo</>} confirmar="Apagar tudo que é exemplo?" disabled={pendente} onConfirmar={() => rodar(apagarExemplo)} />
           </div>
         </Secao>
       )}
@@ -274,16 +267,16 @@ function FormEvento({ item, projetos, admin, aoFechar, aoSalvar }: { item: Event
         <Campo rotulo="UF" className="col-span-2">
           <input className="field uppercase" value={f.uf} onChange={muda("uf")} maxLength={2} />
         </Campo>
-        <Campo rotulo="Início" className="col-span-3">
+        <Campo rotulo="Início" className="col-span-6 sm:col-span-3">
           <input type="date" className="field" value={f.inicio} onChange={muda("inicio")} />
         </Campo>
-        <Campo rotulo="Fim" className="col-span-3">
+        <Campo rotulo="Fim" className="col-span-6 sm:col-span-3">
           <input type="date" className="field" value={f.fim} onChange={muda("fim")} />
         </Campo>
-        <Campo rotulo="Orçamento (R$)" className="col-span-3">
+        <Campo rotulo="Orçamento (R$)" className="col-span-6 sm:col-span-3">
           <input className="field" inputMode="decimal" value={f.orcamento} onChange={muda("orcamento")} placeholder="60.000,00" />
         </Campo>
-        <Campo rotulo="Projeto do gestor *" className="col-span-3" dica={projetos.length ? undefined : "Crie o projeto em Projetos antes."}>
+        <Campo rotulo="Projeto do gestor *" className="col-span-6 sm:col-span-3" dica={projetos.length ? undefined : "Crie o projeto em Projetos antes."}>
           <select className="field" value={f.projectId} onChange={muda("projectId")} required>
             <option value="" disabled>
               Escolha o projeto…

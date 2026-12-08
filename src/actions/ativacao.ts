@@ -17,6 +17,7 @@ import {
   horaValida,
   lerCoordenadas,
   lerReais,
+  mostrarDia,
   paraData,
   reais,
   type Comando,
@@ -293,6 +294,58 @@ export async function duplicarAcao(input: { id: string; dia: string }): Promise<
   }
 }
 
+const diaDaData = (d: Date) => new Date(d.getTime() - 3 * 3600_000).toISOString().slice(0, 10);
+const horaOpcional = (rotulo: string) =>
+  z
+    .string()
+    .nullable()
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v ? v : null))
+    .refine((v) => v === undefined || v === null || horaValida(v), `Horário de ${rotulo} inválido.`);
+
+/**
+ * Muda o dia (e, se vier, o horário) da ação. Equipe, links do app, fotos e
+ * lançamentos continuam com ela. Depois de aprovada, só administrador muda;
+ * ação encerrada (realizada, não realizada, cancelada, reprovada) não muda.
+ */
+export async function moverAcao(input: { id: string; dia: string; inicio?: string | null; fim?: string | null }): Promise<Resultado> {
+  try {
+    const user = await requireUser();
+    const d = z
+      .object({
+        id: z.string().min(1),
+        dia: z.string().refine(diaValido, "Escolha o novo dia."),
+        inicio: horaOpcional("início"),
+        fim: horaOpcional("fim"),
+      })
+      .parse(input);
+    await db.$transaction(async (tx) => {
+      const atual = await tx.ativAcao.findUnique({ where: { id: d.id } });
+      if (!atual) throw new Error("Ação não encontrada. Recarregue a página.");
+      if (["realizada", "nao_realizada", "cancelada", "reprovada"].includes(atual.situacao)) {
+        throw new Error("Ação encerrada não muda de dia. Para repetir, use Duplicar.");
+      }
+      const livre = ["rascunho", "ajuste", "pendente"].includes(atual.situacao);
+      if (!livre && user.role !== "ADMIN") throw new Error("Depois de aprovada, só administradores mudam o dia da ação.");
+      const inicio = d.inicio === undefined ? atual.inicio : d.inicio;
+      const fim = d.fim === undefined ? atual.fim : d.fim;
+      const antes = diaDaData(atual.data);
+      if (antes === d.dia && inicio === atual.inicio && fim === atual.fim) return;
+      await tx.ativAcao.update({ where: { id: d.id }, data: { data: paraData(d.dia), inicio, fim } });
+      const quando = (dia: string, i: string | null, f: string | null) =>
+        `${mostrarDia(dia, true)}${i ? `, ${i}${f ? `–${f}` : ""}` : ""}`;
+      await historico(tx, d.id, user.name, "Mudou o dia da ação", {
+        de: quando(antes, atual.inicio, atual.fim),
+        para: quando(d.dia, inicio, fim),
+      });
+    });
+    refreshAll();
+    return { ok: true };
+  } catch (e) {
+    return falha(e);
+  }
+}
+
 /* -------------------------------------------------------------------------- */
 /* Equipe (escala)                                                             */
 /* -------------------------------------------------------------------------- */
@@ -420,11 +473,30 @@ export async function tratarOcorrencia(input: { id: string; resposta: string }):
   }
 }
 
+/** Apaga uma ocorrência registrada por engano (fica a nota no histórico da ação). */
+export async function excluirOcorrencia(id: string): Promise<Resultado> {
+  try {
+    const user = await requireUser();
+    await db.$transaction(async (tx) => {
+      const o = await tx.ativOcorrencia.delete({ where: { id }, include: { escala: { include: { promotora: true } } } });
+      await historico(tx, o.escala.acaoId, user.name, "Apagou uma ocorrência", {
+        nota: `${o.tipo} · registrada por ${o.escala.promotora.nome}`,
+      });
+    });
+    refreshAll();
+    return { ok: true };
+  } catch (e) {
+    return falha(e);
+  }
+}
+
 /* -------------------------------------------------------------------------- */
 /* Custos e retorno                                                            */
 /* -------------------------------------------------------------------------- */
 
 export async function lancar(input: {
+  /** Com id, corrige um lançamento que já existe. */
+  id?: string;
   acaoId: string;
   tipo: "custo" | "retorno";
   categoria: string;
@@ -437,6 +509,7 @@ export async function lancar(input: {
     const user = await requireUser();
     const d = z
       .object({
+        id: z.string().min(1).optional(),
         acaoId: z.string().min(1),
         tipo: z.enum(["custo", "retorno"]),
         categoria: texto(60).min(1, "Escolha a categoria."),
@@ -448,19 +521,26 @@ export async function lancar(input: {
       .parse(input);
     if (!d.valor) throw new Error("Informe o valor.");
     if (!(CATEGORIAS[d.tipo] as readonly string[]).includes(d.categoria)) throw new Error("Categoria inválida.");
+    const campos = {
+      tipo: d.tipo,
+      categoria: d.categoria,
+      valorCentavos: d.valor!,
+      data: paraData(d.dia),
+      documento: d.documento,
+      descricao: d.descricao,
+    };
     await db.$transaction(async (tx) => {
-      await tx.ativLancamento.create({
-        data: {
-          acaoId: d.acaoId,
-          tipo: d.tipo,
-          categoria: d.categoria,
-          valorCentavos: d.valor!,
-          data: paraData(d.dia),
-          documento: d.documento,
-          descricao: d.descricao,
-          criadoPor: user.name,
-        },
-      });
+      if (d.id) {
+        const antes = await tx.ativLancamento.findUnique({ where: { id: d.id } });
+        if (!antes || antes.acaoId !== d.acaoId) throw new Error("Lançamento não encontrado. Recarregue a página.");
+        await tx.ativLancamento.update({ where: { id: d.id }, data: campos });
+        await historico(tx, d.acaoId, user.name, d.tipo === "custo" ? "Corrigiu um custo" : "Corrigiu um retorno", {
+          de: `${antes.categoria} · ${reais(antes.valorCentavos)}`,
+          para: `${d.categoria} · ${reais(d.valor)}`,
+        });
+        return;
+      }
+      await tx.ativLancamento.create({ data: { ...campos, acaoId: d.acaoId, criadoPor: user.name } });
       await historico(tx, d.acaoId, user.name, d.tipo === "custo" ? "Lançou um custo" : "Lançou um retorno", {
         nota: `${d.categoria}${d.descricao ? ` · ${d.descricao}` : ""} · ${reais(d.valor)}`,
       });

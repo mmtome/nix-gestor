@@ -64,12 +64,12 @@ export function PainelAtivacao({
             Nenhuma ação neste período. Crie ações em{" "}
             <Link href="/ativacao/acoes" className="text-accent underline">
               Ações
-            </Link>{" "}
-            ou gere dados de exemplo em{" "}
+            </Link>
+            . Antes, cadastre eventos, marcas e equipe em{" "}
             <Link href="/ativacao/cadastros" className="text-accent underline">
               Cadastros
-            </Link>{" "}
-            para ver o painel funcionando.
+            </Link>
+            .
           </Vazio>
         </div>
       ) : (

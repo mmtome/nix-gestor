@@ -1,8 +1,21 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  pointerWithin,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import { ChevronLeft, ChevronRight, Loader2, Plus } from "lucide-react";
+import { moverAcao } from "@/actions/ativacao";
 import {
   NOME_SITUACAO,
   SITUACOES,
@@ -15,9 +28,12 @@ import {
   type AcaoTela,
 } from "@/lib/ativacao/regras";
 import type { Cadastros } from "@/lib/ativacao/dados";
-import { SeloSituacao, Vazio } from "./pecas";
+import { Erro, SeloSituacao, Vazio } from "./pecas";
 
-/* Agenda do mês: grade de segunda a domingo (no celular, lista por dia). */
+/* Agenda do mês: grade de segunda a domingo (no celular, lista por dia).
+   Na grade, arrastar uma ação para outro dia muda a data dela (moverAcao). */
+
+const ENCERRADAS = ["realizada", "nao_realizada", "cancelada", "reprovada"];
 
 const SEMANA = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 const MAX_NO_DIA = 3;
@@ -48,6 +64,36 @@ export function Agenda({
   const [pessoa, setPessoa] = useState("");
   const [diaAberto, setDiaAberto] = useState<string | null>(null);
   const [a, m] = mes.split("-").map(Number);
+  const router = useRouter();
+  const [pendente, iniciar] = useTransition();
+  const [erro, setErro] = useState<string | null>(null);
+  /** Dia novo de cada ação arrastada, até o servidor confirmar. */
+  const [movidas, setMovidas] = useState<Record<string, string>>({});
+  const [arrastando, setArrastando] = useState<AcaoTela | null>(null);
+  const fimDoArrasto = useRef(0);
+  const sensores = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+
+  function soltar(e: DragEndEvent) {
+    fimDoArrasto.current = Date.now();
+    const acao = arrastando;
+    setArrastando(null);
+    const destino = e.over ? String(e.over.id).replace("dia:", "") : null;
+    if (!acao || !destino || destino === (movidas[acao.id] ?? acao.dia)) return;
+    setErro(null);
+    setMovidas((v) => ({ ...v, [acao.id]: destino }));
+    iniciar(async () => {
+      const r = await moverAcao({ id: acao.id, dia: destino });
+      if (r.ok) router.refresh();
+      else {
+        setMovidas((v) => {
+          const resto = { ...v };
+          delete resto[acao.id];
+          return resto;
+        });
+        setErro(r.erro);
+      }
+    });
+  }
 
   const visiveis = useMemo(
     () =>
@@ -61,9 +107,12 @@ export function Agenda({
   );
   const porDia = useMemo(() => {
     const mapa = new Map<string, AcaoTela[]>();
-    for (const x of visiveis) mapa.set(x.dia, [...(mapa.get(x.dia) ?? []), x]);
+    for (const x of visiveis) {
+      const dia = movidas[x.id] ?? x.dia;
+      mapa.set(dia, [...(mapa.get(dia) ?? []), x]);
+    }
     return mapa;
-  }, [visiveis]);
+  }, [visiveis, movidas]);
 
   const dias: string[] = [];
   for (let d = inicio; d <= fim; d = somarDias(d, 1)) dias.push(d);
@@ -129,7 +178,16 @@ export function Agenda({
             {s === "andamento" ? "Em andamento" : NOME_SITUACAO[s]}
           </span>
         ))}
+        <span className="hidden items-center gap-1.5 text-faint md:inline-flex">
+          {pendente && <Loader2 className="h-3 w-3 animate-spin" />}
+          Arraste uma ação para outro dia para mudar a data.
+        </span>
       </div>
+      {erro && (
+        <div className="mt-3">
+          <Erro>{erro}</Erro>
+        </div>
+      )}
 
       {/* Grade (tela média para cima) */}
       <div className="mt-3 hidden overflow-hidden rounded-[10px] border border-line md:block">
@@ -140,60 +198,37 @@ export function Agenda({
             </div>
           ))}
         </div>
-        <div className="grid grid-cols-7 border-t border-line">
-          {dias.map((d, i) => {
-            const lista = porDia.get(d) ?? [];
-            const fora = !d.startsWith(mes);
-            const expandido = diaAberto === d;
-            const mostrar = expandido ? lista : lista.slice(0, MAX_NO_DIA);
-            return (
-              <div
-                key={d}
-                className={`group min-h-[112px] border-line p-1.5 ${i % 7 ? "border-l" : ""} ${i >= 7 ? "border-t" : ""} ${fora ? "bg-ink/40" : "bg-graphite"}`}
-              >
-                <div className="mb-1 flex items-center justify-between">
-                  <span
-                    className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-[12px] tabular-nums ${
-                      d === hoje ? "bg-brand font-semibold text-white" : fora ? "text-faint" : "text-dim"
-                    }`}
-                  >
-                    {Number(d.slice(8))}
-                  </span>
-                  <Link
-                    href={`/ativacao/acoes?nova=1&dia=${d}`}
-                    className="rounded p-0.5 text-faint opacity-0 transition hover:bg-surface hover:text-text group-hover:opacity-100"
-                    title={`Nova ação em ${mostrarDia(d)}`}
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                  </Link>
-                </div>
-                <ul className="space-y-1">
-                  {mostrar.map((x) => {
-                    const s = situacaoExibida(x);
-                    return (
+        <DndContext
+          sensors={sensores}
+          collisionDetection={pointerWithin}
+          onDragStart={(e) => setArrastando(visiveis.find((x) => x.id === String(e.active.id)) ?? null)}
+          onDragCancel={() => setArrastando(null)}
+          onDragEnd={soltar}
+        >
+          <div className="grid grid-cols-7 border-t border-line">
+            {dias.map((d, i) => {
+              const lista = porDia.get(d) ?? [];
+              const expandido = diaAberto === d;
+              return (
+                <CelulaDia key={d} dia={d} i={i} fora={!d.startsWith(mes)} hoje={d === hoje}>
+                  <ul className="space-y-1">
+                    {(expandido ? lista : lista.slice(0, MAX_NO_DIA)).map((x) => (
                       <li key={x.id}>
-                        <Link
-                          href={`/ativacao/acoes/${x.id}`}
-                          className="block truncate rounded px-1.5 py-[3px] text-[11px] leading-tight transition hover:brightness-125"
-                          style={{ background: `${s.cor}22`, boxShadow: `inset 2px 0 0 ${s.cor}` }}
-                          title={`${x.inicio ?? ""} ${x.titulo} · ${x.marca?.nome ?? "sem marca"} · ${s.nome}`}
-                        >
-                          {x.inicio && <span className="mr-1 tabular-nums text-muted">{x.inicio}</span>}
-                          <span className="text-text">{x.marca?.nome ?? x.titulo}</span>
-                        </Link>
+                        <ChipAcao acao={x} fimDoArrasto={fimDoArrasto} />
                       </li>
-                    );
-                  })}
-                </ul>
-                {lista.length > MAX_NO_DIA && (
-                  <button type="button" onClick={() => setDiaAberto(expandido ? null : d)} className="mt-1 text-[11px] text-accent hover:underline">
-                    {expandido ? "mostrar menos" : `+${lista.length - MAX_NO_DIA} mais`}
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
+                    ))}
+                  </ul>
+                  {lista.length > MAX_NO_DIA && (
+                    <button type="button" onClick={() => setDiaAberto(expandido ? null : d)} className="mt-1 text-[11px] text-accent hover:underline">
+                      {expandido ? "mostrar menos" : `+${lista.length - MAX_NO_DIA} mais`}
+                    </button>
+                  )}
+                </CelulaDia>
+              );
+            })}
+          </div>
+          <DragOverlay>{arrastando && <ConteudoChip acao={arrastando} />}</DragOverlay>
+        </DndContext>
       </div>
 
       {/* Lista por dia (celular) */}
@@ -228,5 +263,75 @@ export function Agenda({
         )}
       </div>
     </div>
+  );
+}
+
+function CelulaDia({ dia, i, fora, hoje, children }: { dia: string; i: number; fora: boolean; hoje: boolean; children: React.ReactNode }) {
+  const { setNodeRef, isOver } = useDroppable({ id: `dia:${dia}` });
+  return (
+    <div
+      ref={setNodeRef}
+      className={`group min-h-[112px] border-line p-1.5 transition ${i % 7 ? "border-l" : ""} ${i >= 7 ? "border-t" : ""} ${
+        isOver ? "bg-brand-soft" : fora ? "bg-ink/40" : "bg-graphite"
+      }`}
+    >
+      <div className="mb-1 flex items-center justify-between">
+        <span
+          className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-[12px] tabular-nums ${
+            hoje ? "bg-brand font-semibold text-white" : fora ? "text-faint" : "text-dim"
+          }`}
+        >
+          {Number(dia.slice(8))}
+        </span>
+        <Link
+          href={`/ativacao/acoes?nova=1&dia=${dia}`}
+          className="rounded p-0.5 text-faint opacity-0 transition hover:bg-surface hover:text-text group-hover:opacity-100"
+          title={`Nova ação em ${mostrarDia(dia)}`}
+        >
+          <Plus className="h-3.5 w-3.5" />
+        </Link>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function ConteudoChip({ acao: x }: { acao: AcaoTela }) {
+  const s = situacaoExibida(x);
+  return (
+    <span
+      className="block truncate rounded px-1.5 py-[3px] text-[11px] leading-tight"
+      style={{ background: `${s.cor}22`, boxShadow: `inset 2px 0 0 ${s.cor}` }}
+    >
+      {x.inicio && <span className="mr-1 tabular-nums text-muted">{x.inicio}</span>}
+      <span className="text-text">{x.marca?.nome ?? x.titulo}</span>
+    </span>
+  );
+}
+
+/** A ação na grade: clique abre; arrastar (só ação não encerrada) muda o dia. */
+function ChipAcao({ acao: x, fimDoArrasto }: { acao: AcaoTela; fimDoArrasto: React.RefObject<number> }) {
+  const movel = !ENCERRADAS.includes(x.situacao);
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: x.id, disabled: !movel });
+  const s = situacaoExibida(x);
+  return (
+    <Link
+      ref={setNodeRef}
+      {...attributes}
+      {...listeners}
+      href={`/ativacao/acoes/${x.id}`}
+      onClick={(e) => {
+        // O soltar do arrasto também dispara um clique: não abre a ação.
+        if (Date.now() - fimDoArrasto.current < 250) e.preventDefault();
+      }}
+      className={`block truncate rounded px-1.5 py-[3px] text-[11px] leading-tight transition hover:brightness-125 ${
+        movel ? "cursor-grab active:cursor-grabbing" : ""
+      } ${isDragging ? "opacity-30" : ""}`}
+      style={{ background: `${s.cor}22`, boxShadow: `inset 2px 0 0 ${s.cor}` }}
+      title={`${x.inicio ?? ""} ${x.titulo} · ${x.marca?.nome ?? "sem marca"} · ${s.nome}${movel ? " · arraste para mudar o dia" : ""}`}
+    >
+      {x.inicio && <span className="mr-1 tabular-nums text-muted">{x.inicio}</span>}
+      <span className="text-text">{x.marca?.nome ?? x.titulo}</span>
+    </Link>
   );
 }
