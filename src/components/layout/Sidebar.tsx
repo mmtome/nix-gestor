@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Home, Inbox, CheckSquare, LayoutGrid, Headset, Camera, Plus, Star, LogOut } from "lucide-react";
+import { Home, Inbox, CheckSquare, LayoutGrid, Headset, Camera, Megaphone, Plus, Star, LogOut } from "lucide-react";
 import { Wordmark } from "@/components/brand/Logo";
 import { Avatar } from "@/components/ui/Avatar";
 import { NewProjectModal } from "./NewProjectModal";
@@ -17,6 +17,7 @@ const NAV = [
   { href: "/projects", label: "Projetos", icon: LayoutGrid },
   { href: "/sac", label: "SAC", icon: Headset },
   { href: "/equipamentos", label: "Equipamentos", icon: Camera },
+  { href: "/ativacao", label: "Ativação", icon: Megaphone },
 ];
 
 export function Sidebar({

@@ -55,6 +55,7 @@ model User {
   notifications  Notification[]
   viewPrefs      ViewPreference[]
   collaborations TaskCollaborator[]
+  ativAcoes      AtivAcao[]         @relation("AtivResponsavel")
 }
 
 model Project {
@@ -82,6 +83,7 @@ model Project {
   direct        MensagemDirect[]
   exportados    DadosExportados[]
   asanaProjetos AsanaProjeto[]
+  ativEventos   AtivEvento[]
 }
 
 model ProjectMember {
@@ -132,6 +134,7 @@ model Task {
    * --- publicação automática no Instagram -------------------------------
    */
   /**
+   * /**
    * /**
    * /**
    * /**
@@ -685,4 +688,189 @@ model AsanaProjeto {
   project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@unique([projectId, gid])
+}
+
+/**
+ * ============================================================================
+ * Aba Ativação: ações de marca em eventos e pontos de venda — agenda,
+ * aprovação, equipe de campo (app da promotora por link), fotos, resultado,
+ * investimento × retorno e relatório para a marca.
+ * Dinheiro sempre em centavos (Int). Dia da ação ao meio-dia de Brasília.
+ * exemplo = dado fictício gerado para demonstração (apagável de uma vez).
+ * ==========================================================================
+ */
+
+/// Evento ou campanha que reúne ações (rodeio, calourada, festival…).
+model AtivEvento {
+  id                String    @id @default(cuid())
+  nome              String
+  cidade            String    @default("")
+  uf                String    @default("")
+  inicio            DateTime?
+  fim               DateTime?
+  orcamentoCentavos Int?
+  /// Projeto do gestor ligado ao evento (opcional).
+  projectId         String?
+  exemplo           Boolean   @default(false)
+  criadoEm          DateTime  @default(now())
+  atualizadoEm      DateTime  @updatedAt
+
+  project Project?   @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  acoes   AtivAcao[]
+}
+
+/// Marca, patrocinador ou cliente da ação.
+model AtivMarca {
+  id       String     @id @default(cuid())
+  nome     String
+  contato  String     @default("")
+  ativa    Boolean    @default(true)
+  exemplo  Boolean    @default(false)
+  criadoEm DateTime   @default(now())
+  acoes    AtivAcao[]
+}
+
+/// Equipe de campo (promotoras, degustadoras, recepcionistas).
+model AtivPromotora {
+  id            String       @id @default(cuid())
+  nome          String
+  whatsapp      String       @default("")
+  cidade        String       @default("")
+  /// Cachê habitual por ação, em centavos.
+  cacheCentavos Int?
+  observacao    String       @default("")
+  ativa         Boolean      @default(true)
+  exemplo       Boolean      @default(false)
+  criadoEm      DateTime     @default(now())
+  escalas       AtivEscala[]
+}
+
+/// situacao: rascunho | pendente | ajuste | reprovada | aprovada | realizada | cancelada | nao_realizada.
+/// inicio/fim = "HH:MM" (horário de Brasília). lat/lng = local da ação, para conferir o check-in.
+model AtivAcao {
+  id                   String   @id @default(cuid())
+  titulo               String
+  eventoId             String?
+  marcaId              String?
+  local                String   @default("")
+  cidade               String   @default("")
+  uf                   String   @default("")
+  data                 DateTime
+  inicio               String?
+  fim                  String?
+  lat                  Float?
+  lng                  Float?
+  situacao             String   @default("rascunho")
+  publicoEstimado      Int?
+  publicoReal          Int?
+  metaAbordagens       Int?
+  investimentoCentavos Int?
+  descricao            String   @default("")
+  responsavelId        String?
+  criadoPor            String?
+  exemplo              Boolean  @default(false)
+  criadoEm             DateTime @default(now())
+  atualizadoEm         DateTime @updatedAt
+
+  evento      AtivEvento?      @relation(fields: [eventoId], references: [id], onDelete: SetNull)
+  marca       AtivMarca?       @relation(fields: [marcaId], references: [id], onDelete: SetNull)
+  responsavel User?            @relation("AtivResponsavel", fields: [responsavelId], references: [id], onDelete: SetNull)
+  escalas     AtivEscala[]
+  lancamentos AtivLancamento[]
+  historico   AtivHistorico[]
+
+  @@index([data])
+  @@index([situacao])
+}
+
+/// Uma promotora numa ação. token = link do app de campo (/campo/<token>), sem login.
+model AtivEscala {
+  id              String    @id @default(cuid())
+  acaoId          String
+  promotoraId     String
+  token           String    @unique
+  cacheCentavos   Int?
+  checkinEm       DateTime?
+  checkinLat      Float?
+  checkinLng      Float?
+  checkinPrecisao Float?
+  checkoutEm      DateTime?
+  abordagens      Int       @default(0)
+  amostras        Int       @default(0)
+  vendas          Int       @default(0)
+  leads           Int       @default(0)
+  /// Aceitação do público, 1 a 5, na opinião da promotora.
+  aceitacao       Int?
+  observacao      String    @default("")
+  criadoEm        DateTime  @default(now())
+  atualizadoEm    DateTime  @updatedAt
+
+  acao        AtivAcao         @relation(fields: [acaoId], references: [id], onDelete: Cascade)
+  promotora   AtivPromotora    @relation(fields: [promotoraId], references: [id], onDelete: Cascade)
+  fotos       AtivFoto[]
+  ocorrencias AtivOcorrencia[]
+
+  @@unique([acaoId, promotoraId])
+}
+
+/// etapa: montagem | acao | encerramento. key = lib/storage (ou "exemplo:<etapa>").
+model AtivFoto {
+  id       String   @id @default(cuid())
+  escalaId String
+  etapa    String
+  key      String
+  criadoEm DateTime @default(now())
+
+  escala AtivEscala @relation(fields: [escalaId], references: [id], onDelete: Cascade)
+
+  @@index([escalaId])
+}
+
+model AtivOcorrencia {
+  id         String    @id @default(cuid())
+  escalaId   String
+  tipo       String
+  texto      String    @default("")
+  tratadaEm  DateTime?
+  tratadaPor String?
+  resposta   String    @default("")
+  criadoEm   DateTime  @default(now())
+
+  escala AtivEscala @relation(fields: [escalaId], references: [id], onDelete: Cascade)
+
+  @@index([escalaId])
+}
+
+/// tipo: custo (gasto real) | retorno (pago pela marca, vendas, mídia, leads…).
+model AtivLancamento {
+  id            String   @id @default(cuid())
+  acaoId        String
+  tipo          String
+  categoria     String
+  valorCentavos Int
+  data          DateTime
+  documento     String   @default("")
+  descricao     String   @default("")
+  criadoPor     String?
+  criadoEm      DateTime @default(now())
+
+  acao AtivAcao @relation(fields: [acaoId], references: [id], onDelete: Cascade)
+
+  @@index([acaoId])
+}
+
+/// Histórico imutável da ação (quem fez o quê e quando).
+model AtivHistorico {
+  id     String   @id @default(cuid())
+  acaoId String
+  quem   String
+  oque   String
+  de     String?
+  para   String?
+  nota   String   @default("")
+  em     DateTime @default(now())
+
+  acao AtivAcao @relation(fields: [acaoId], references: [id], onDelete: Cascade)
+
+  @@index([acaoId, em])
 }

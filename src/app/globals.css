@@ -300,3 +300,36 @@ input[type="time"] {
     break-after: avoid;
   }
 }
+
+/* ============================================================================
+   Ativação · relatório para a marca: folha branca A4 retrato, igual na tela
+   e no PDF (a marca recebe e imprime).
+   ========================================================================== */
+.folha-marca {
+  page: marca;
+}
+@page marca {
+  size: A4 portrait;
+  margin: 12mm;
+}
+@media print {
+  html:has(.folha-marca),
+  html:has(.folha-marca) body {
+    background: #ffffff;
+  }
+  .folha-marca {
+    box-shadow: none !important;
+    border: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .folha-marca .evitar-quebra,
+  .folha-marca tr,
+  .folha-marca figure {
+    break-inside: avoid;
+  }
+  .folha-marca .quebra-antes {
+    break-before: page;
+  }
+}

@@ -10,6 +10,9 @@ export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const hasSession = request.cookies.has("nix_session");
 
+  // App de campo da Ativação: a promotora entra pelo link próprio, sem login.
+  if (pathname.startsWith("/campo/")) return NextResponse.next();
+
   if (PUBLIC_PATHS.includes(pathname)) {
     if (hasSession) return NextResponse.redirect(new URL("/home", request.url));
     return NextResponse.next();
