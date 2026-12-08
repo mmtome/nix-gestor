@@ -31,6 +31,7 @@ const TABS = [
   { seg: "asana", label: "Asana" },
   { seg: "relatorio", label: "Relatório" },
   { seg: "resultados", label: "Dashboard" },
+  { seg: "ativacao", label: "Ativação" },
 ];
 
 type Member = {

@@ -35,6 +35,9 @@ const escala = (p: Partial<EscalaTela> & { nome?: string } = {}): EscalaTela => 
   leads: p.leads ?? 0,
   aceitacao: p.aceitacao ?? null,
   observacao: "",
+  visto: p.visto ?? null,
+  cachePago: p.cachePago ?? null,
+  cachePagoPor: null,
   fotos: p.fotos ?? [],
   ocorrencias: p.ocorrencias ?? [],
 });
@@ -43,6 +46,7 @@ const acao = (p: Partial<AcaoTela> = {}): AcaoTela => ({
   id: p.id ?? `a-${Math.random()}`,
   titulo: p.titulo ?? "Estande",
   evento: p.evento ?? null,
+  projeto: p.projeto ?? null,
   marca: p.marca ?? null,
   local: "",
   cidade: p.cidade ?? "Uberaba",

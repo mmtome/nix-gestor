@@ -34,6 +34,8 @@ export function ListaAcoes({
   novaAberta,
   diaNova,
   eventoNova,
+  filtroEvento = "",
+  filtroProjeto = "",
 }: {
   acoes: AcaoTela[];
   periodo: Periodo;
@@ -42,11 +44,16 @@ export function ListaAcoes({
   novaAberta?: boolean;
   diaNova?: string;
   eventoNova?: string;
+  filtroEvento?: string;
+  filtroProjeto?: string;
 }) {
   const router = useRouter();
   const [busca, setBusca] = useState("");
   const [situacao, setSituacao] = useState<Situacao | "">("");
-  const [evento, setEvento] = useState("");
+  const [evento, setEvento] = useState(filtroEvento);
+  const [projeto, setProjeto] = useState(filtroProjeto);
+  const projetoDoEvento = useMemo(() => new Map(cadastros.eventos.map((e) => [e.id, e.projectId])), [cadastros.eventos]);
+  const projetosComEvento = cadastros.projetos.filter((p) => cadastros.eventos.some((e) => e.projectId === p.id));
   const [marca, setMarca] = useState("");
   const [nova, setNova] = useState(!!novaAberta);
 
@@ -55,13 +62,14 @@ export function ListaAcoes({
     () =>
       acoes.filter((a) => {
         if (evento && a.evento?.id !== evento) return false;
+        if (projeto && (!a.evento || projetoDoEvento.get(a.evento.id) !== projeto)) return false;
         if (marca && a.marca?.id !== marca) return false;
         if (!q) return true;
         return normalizar(
           `${a.titulo} ${a.evento?.nome ?? ""} ${a.marca?.nome ?? ""} ${a.local} ${a.cidade} ${a.escalas.map((e) => e.promotora.nome).join(" ")}`,
         ).includes(q);
       }),
-    [acoes, evento, marca, q],
+    [acoes, evento, projeto, projetoDoEvento, marca, q],
   );
   const contagem = useMemo(() => {
     const c = new Map<Situacao, number>();
@@ -89,6 +97,16 @@ export function ListaAcoes({
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
           <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar ação, local, cidade, pessoa…" className="field py-1.5 pl-8 text-[12.5px]" />
         </div>
+        {projetosComEvento.length > 0 && (
+          <select value={projeto} onChange={(e) => setProjeto(e.target.value)} className="field w-auto max-w-[14rem] py-1.5 text-[12.5px]" aria-label="Projeto">
+            <option value="">Todos os projetos</option>
+            {projetosComEvento.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.nome}
+              </option>
+            ))}
+          </select>
+        )}
         <select value={evento} onChange={(e) => setEvento(e.target.value)} className="field w-auto max-w-[14rem] py-1.5 text-[12.5px]" aria-label="Evento">
           <option value="">Todos os eventos</option>
           {cadastros.eventos.map((e) => (

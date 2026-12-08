@@ -46,7 +46,10 @@ function desenhoDeExemplo(etapa: string): string {
 </svg>`;
 }
 
-export async function respostaDaFoto(key: string): Promise<NextResponse> {
+/** Lado da miniatura das galerias. */
+const MINI = 480;
+
+export async function respostaDaFoto(key: string, mini = false): Promise<NextResponse> {
   if (key.startsWith("exemplo:")) {
     return new NextResponse(desenhoDeExemplo(key.slice(8)), {
       headers: { "Content-Type": "image/svg+xml", "Cache-Control": "private, max-age=86400" },
@@ -54,6 +57,18 @@ export async function respostaDaFoto(key: string): Promise<NextResponse> {
   }
   const file = await readAttachment(key);
   if (!file) return NextResponse.json({ error: "arquivo indisponível" }, { status: 410 });
+  if (mini) {
+    try {
+      const sharp = (await import("sharp")).default;
+      const bytes = Buffer.from(await new Response(file.body as BodyInit).arrayBuffer());
+      const jpeg = await sharp(bytes).resize({ width: MINI, height: MINI, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 72 }).toBuffer();
+      return new NextResponse(new Uint8Array(jpeg), {
+        headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=604800, immutable" },
+      });
+    } catch {
+      return NextResponse.json({ error: "miniatura indisponível" }, { status: 500 });
+    }
+  }
   return new NextResponse(file.body as BodyInit, {
     headers: { "Content-Type": file.contentType ?? "image/jpeg", "Cache-Control": "private, max-age=604800, immutable" },
   });

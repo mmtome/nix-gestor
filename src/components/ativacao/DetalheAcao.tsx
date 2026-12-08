@@ -142,6 +142,14 @@ export function DetalheAcao({
                 <span className="text-accent">{a.evento.nome}</span>
               </>
             )}
+            {a.projeto && (
+              <>
+                {" · projeto "}
+                <Link href={`/projects/${a.projeto.id}/ativacao`} className="text-accent hover:underline">
+                  {a.projeto.nome}
+                </Link>
+              </>
+            )}
             {a.marca && ` · ${a.marca.nome}`}
           </p>
         </div>

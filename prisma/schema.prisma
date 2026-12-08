@@ -709,7 +709,7 @@ model AtivEvento {
   inicio            DateTime?
   fim               DateTime?
   orcamentoCentavos Int?
-  /// Projeto do gestor ligado ao evento (opcional).
+  /// Projeto do gestor dono do evento. Obrigatório na tela; fica nulo só se o projeto for apagado.
   projectId         String?
   exemplo           Boolean   @default(false)
   criadoEm          DateTime  @default(now())
@@ -802,6 +802,11 @@ model AtivEscala {
   /// Aceitação do público, 1 a 5, na opinião da promotora.
   aceitacao       Int?
   observacao      String    @default("")
+  /// Última vez que a promotora abriu ou usou o app (para "online agora").
+  vistoEm         DateTime?
+  /// Cachê pago à promotora (quando e por quem marcou).
+  cachePagoEm     DateTime?
+  cachePagoPor    String?
   criadoEm        DateTime  @default(now())
   atualizadoEm    DateTime  @updatedAt
 

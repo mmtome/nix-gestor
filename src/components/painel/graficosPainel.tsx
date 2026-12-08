@@ -458,11 +458,17 @@ export function ColunasEmPar({
   nomes,
   W = 1000,
   H = 260,
+  formatar = numero,
+  porQue = "por dia",
 }: {
   itens: { rotulo: string; titulo: string; a: number; b: number }[];
   nomes: [string, string];
   W?: number;
   H?: number;
+  /** Valor na dica (o eixo segue compacto). */
+  formatar?: Formatar;
+  /** Fim do rótulo de acessibilidade ("por dia", "por mês"…). */
+  porQue?: string;
 }) {
   const { i, setI, tecla } = useFoco(itens.length);
   const n = itens.length;
@@ -487,7 +493,7 @@ export function ColunasEmPar({
         viewBox={`0 0 ${W} ${H}`}
         className="w-full outline-none"
         role="img"
-        aria-label={`${nomes[0]} e ${nomes[1]} por dia`}
+        aria-label={`${nomes[0]} e ${nomes[1]} ${porQue}`}
         tabIndex={0}
         onKeyDown={tecla}
         onBlur={() => setI(null)}
@@ -531,8 +537,8 @@ export function ColunasEmPar({
           x={((M.left + banda * i + banda / 2) / W) * 100}
           titulo={atual.titulo}
           linhas={[
-            { cor: SERIE[0], tipo: "ponto", valor: numero(atual.a), nome: nomes[0] },
-            { cor: SERIE[2], tipo: "ponto", valor: numero(atual.b), nome: nomes[1] },
+            { cor: SERIE[0], tipo: "ponto", valor: formatar(atual.a), nome: nomes[0] },
+            { cor: SERIE[2], tipo: "ponto", valor: formatar(atual.b), nome: nomes[1] },
           ]}
         />
       )}

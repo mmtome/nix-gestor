@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { CalendarRange, Loader2 } from "lucide-react";
+import { CalendarRange, Download, Loader2, Search } from "lucide-react";
+import { itemAtivo } from "./menu";
 import {
   PRESETS_ATIV,
   hojeBR,
@@ -217,41 +217,125 @@ export function FiltroUrl({ nome, rotulo, opcoes, valor }: { nome: string; rotul
 }
 
 /* -------------------------------------------------------------------------- */
-/* Abas da Ativação                                                            */
+/* Busca e filtros                                                             */
 /* -------------------------------------------------------------------------- */
 
-const ABAS = [
-  { href: "/ativacao", rotulo: "Painel" },
-  { href: "/ativacao/acoes", rotulo: "Ações" },
-  { href: "/ativacao/agenda", rotulo: "Agenda" },
-  { href: "/ativacao/pendencias", rotulo: "Pendências" },
-  { href: "/ativacao/relatorio", rotulo: "Relatório para a marca" },
-  { href: "/ativacao/cadastros", rotulo: "Cadastros" },
-];
-
-export function AbasAtivacao({ aprovacoes }: { aprovacoes: number }) {
+/** Campo de busca que grava ?busca= na URL (espera a pessoa parar de digitar). */
+export function BuscaUrl({ valor, dica = "Buscar ação, local, cidade, pessoa…" }: { valor: string; dica?: string }) {
+  const router = useRouter();
   const pathname = usePathname();
+  const busca = useSearchParams();
+  const [, iniciar] = useTransition();
+  const [texto, setTexto] = useState(valor);
+  const [base, setBase] = useState(valor);
+  if (base !== valor) {
+    setBase(valor);
+    setTexto(valor);
+  }
+  useEffect(() => {
+    if (texto === valor) return;
+    const t = setTimeout(() => {
+      const q = new URLSearchParams(busca.toString());
+      if (texto.trim()) q.set("busca", texto.trim());
+      else q.delete("busca");
+      iniciar(() => router.replace(`${pathname}?${q.toString()}`));
+    }, 450);
+    return () => clearTimeout(t);
+  }, [texto, valor, busca, pathname, router]);
   return (
-    <nav className="-mb-px flex gap-1 overflow-x-auto print:hidden">
-      {ABAS.map((a) => {
-        const ativa = a.href === "/ativacao" ? pathname === "/ativacao" : pathname.startsWith(a.href);
-        return (
-          <Link
-            key={a.href}
-            href={a.href}
-            className={`flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-[13px] transition ${
-              ativa ? "border-accent font-medium text-text" : "border-transparent text-muted hover:text-text"
-            }`}
-          >
-            {a.rotulo}
-            {a.href === "/ativacao/pendencias" && aprovacoes > 0 && (
-              <span className="rounded-full bg-warn px-1.5 py-0.5 text-[10px] font-semibold text-ink" title="Ações aguardando aprovação">
-                {aprovacoes}
-              </span>
-            )}
-          </Link>
-        );
-      })}
-    </nav>
+    <label className="relative block">
+      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
+      <input
+        type="search"
+        value={texto}
+        onChange={(e) => setTexto(e.target.value)}
+        placeholder={dica}
+        aria-label="Buscar"
+        className="field w-[16rem] max-w-full py-1.5 pl-8 text-[12.5px]"
+      />
+    </label>
+  );
+}
+
+export type OpcoesFiltro = {
+  marcas?: { valor: string; rotulo: string }[];
+  eventos?: { valor: string; rotulo: string }[];
+  projetos?: { valor: string; rotulo: string }[];
+  cidades?: { valor: string; rotulo: string }[];
+  pessoas?: { valor: string; rotulo: string }[];
+};
+
+/** Linha de filtros comuns: marca, evento, projeto, cidade e pessoa (só os que vierem). */
+export function BarraFiltros({
+  opcoes,
+  filtros,
+  busca,
+  children,
+}: {
+  opcoes: OpcoesFiltro;
+  filtros: { marca?: string; evento?: string; projeto?: string; cidade?: string; pessoa?: string; busca?: string };
+  busca?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 print:hidden">
+      {opcoes.projetos && <FiltroUrl nome="projeto" rotulo="Todos os projetos" opcoes={opcoes.projetos} valor={filtros.projeto ?? ""} />}
+      {opcoes.eventos && <FiltroUrl nome="evento" rotulo="Todos os eventos" opcoes={opcoes.eventos} valor={filtros.evento ?? ""} />}
+      {opcoes.marcas && <FiltroUrl nome="marca" rotulo="Todas as marcas" opcoes={opcoes.marcas} valor={filtros.marca ?? ""} />}
+      {opcoes.cidades && <FiltroUrl nome="cidade" rotulo="Todas as cidades" opcoes={opcoes.cidades} valor={filtros.cidade ?? ""} />}
+      {opcoes.pessoas && <FiltroUrl nome="pessoa" rotulo="Toda a equipe" opcoes={opcoes.pessoas} valor={filtros.pessoa ?? ""} />}
+      {children}
+      {busca !== undefined && <BuscaUrl valor={filtros.busca ?? ""} dica={busca || undefined} />}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Planilha (CSV para o Excel)                                                  */
+/* -------------------------------------------------------------------------- */
+
+/** Baixa um CSV com ";" e BOM, que o Excel em português abre certo. */
+export function baixarCsv(nome: string, cabecalho: string[], linhas: (string | number | null | undefined)[][]) {
+  const celula = (v: string | number | null | undefined) => {
+    if (v === null || v === undefined) return "";
+    const t = typeof v === "number" ? String(v).replace(".", ",") : v;
+    return /[";\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  };
+  const texto = [cabecalho, ...linhas].map((l) => l.map(celula).join(";")).join("\r\n");
+  const blob = new Blob(["\ufeff" + texto], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nome.endsWith(".csv") ? nome : `${nome}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Centavos como número para a planilha (1234,56). */
+export const reaisCsv = (centavos: number | null | undefined) => (centavos === null || centavos === undefined ? "" : (centavos / 100).toFixed(2).replace(".", ","));
+
+export function BotaoPlanilha({ onClick, rotulo = "Planilha" }: { onClick: () => void; rotulo?: string }) {
+  return (
+    <button type="button" onClick={onClick} className="btn-ghost print:hidden">
+      <Download className="h-4 w-4" /> {rotulo}
+    </button>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Cabeçalho da Ativação (a navegação fica no menu lateral)                     */
+/* -------------------------------------------------------------------------- */
+
+export function CabecalhoAtivacao() {
+  const pathname = usePathname();
+  const item = itemAtivo(pathname);
+  return (
+    <div className="border-b border-line px-4 py-4 sm:px-6 print:hidden">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">Ativação</p>
+      <h1 className="mt-0.5 text-[20px] font-semibold tracking-tight">{item.rotulo}</h1>
+      <p className="mt-0.5 max-w-3xl text-[12.5px] text-muted">{item.sobre}</p>
+    </div>
   );
 }

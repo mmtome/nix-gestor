@@ -48,13 +48,18 @@ export function CadastrosAtivacao({ c, admin, exemplos }: { c: Cadastros; admin:
 
       <Secao
         titulo="Eventos e campanhas"
-        subtitulo="Um evento reúne as ações (rodeio, calourada, festival). Pode ficar ligado a um projeto do gestor."
+        subtitulo="Um evento reúne as ações (rodeio, calourada, festival) e pertence a um projeto do gestor: as ações dele aparecem na aba Ativação do projeto."
         acao={
           <button type="button" className="btn-ghost" onClick={() => setJanela({ tipo: "evento", item: null })}>
             <Plus className="h-4 w-4" /> Novo evento
           </button>
         }
       >
+        {c.eventos.some((e) => !e.projectId) && (
+          <p className="mb-3 rounded-[10px] border border-[#E8B04A]/40 bg-[#E8B04A]/10 px-3 py-2 text-[12.5px] text-[#E8B04A]">
+            {c.eventos.filter((e) => !e.projectId).length} evento(s) sem projeto. Clique no lápis e escolha o projeto do gestor: assim as ações aparecem no projeto certo.
+          </p>
+        )}
         {c.eventos.length === 0 ? (
           <Vazio>Nenhum evento cadastrado.</Vazio>
         ) : (
@@ -71,13 +76,13 @@ export function CadastrosAtivacao({ c, admin, exemplos }: { c: Cadastros; admin:
                   </div>
                   <div className="mt-1 text-[12px] text-dim">
                     {e.acoes} ação(ões){e.orcamento !== null && ` · orçamento ${reais(e.orcamento, true)}`}
-                    {e.projectId && (
-                      <>
-                        {" · "}
-                        <Link href={`/projects/${e.projectId}/list`} className="text-accent hover:underline">
-                          {c.projetos.find((p) => p.id === e.projectId)?.nome ?? "projeto"}
-                        </Link>
-                      </>
+                    {" · "}
+                    {e.projectId ? (
+                      <Link href={`/projects/${e.projectId}/ativacao`} className="text-accent hover:underline">
+                        {c.projetos.find((p) => p.id === e.projectId)?.nome ?? "projeto"}
+                      </Link>
+                    ) : (
+                      <span className="text-[#E8B04A]">sem projeto</span>
                     )}
                   </div>
                   <Link href={`/ativacao/acoes?nova=1&evento=${e.id}`} className="mt-1.5 inline-flex items-center gap-1 text-[12px] text-accent hover:underline">
@@ -278,9 +283,11 @@ function FormEvento({ item, projetos, admin, aoFechar, aoSalvar }: { item: Event
         <Campo rotulo="Orçamento (R$)" className="col-span-3">
           <input className="field" inputMode="decimal" value={f.orcamento} onChange={muda("orcamento")} placeholder="60.000,00" />
         </Campo>
-        <Campo rotulo="Projeto do gestor" className="col-span-3">
-          <select className="field" value={f.projectId} onChange={muda("projectId")}>
-            <option value="">Nenhum</option>
+        <Campo rotulo="Projeto do gestor *" className="col-span-3" dica={projetos.length ? undefined : "Crie o projeto em Projetos antes."}>
+          <select className="field" value={f.projectId} onChange={muda("projectId")} required>
+            <option value="" disabled>
+              Escolha o projeto…
+            </option>
             {projetos.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.nome}

@@ -489,6 +489,40 @@ export async function excluirLancamento(id: string): Promise<Resultado> {
 }
 
 /* -------------------------------------------------------------------------- */
+/* Cachês da equipe                                                            */
+/* -------------------------------------------------------------------------- */
+
+/** Marca (ou desmarca) como pagos os cachês de uma ou mais escalas. Só administrador. */
+export async function marcarCachePago(input: { escalaIds: string[]; pago: boolean }): Promise<Resultado<{ total: number }>> {
+  try {
+    const user = await requireUser();
+    exigirAdmin(user, "marcar cachês como pagos");
+    const d = z.object({ escalaIds: z.array(z.string().min(1)).min(1, "Escolha ao menos um cachê.").max(500), pago: z.boolean() }).parse(input);
+    const total = await db.$transaction(async (tx) => {
+      const escalas = await tx.ativEscala.findMany({
+        where: { id: { in: d.escalaIds }, checkinEm: { not: null }, cachePagoEm: d.pago ? null : { not: null } },
+        include: { promotora: { select: { nome: true } } },
+      });
+      if (!escalas.length) return 0;
+      await tx.ativEscala.updateMany({
+        where: { id: { in: escalas.map((e) => e.id) } },
+        data: d.pago ? { cachePagoEm: new Date(), cachePagoPor: user.name } : { cachePagoEm: null, cachePagoPor: null },
+      });
+      const porAcao = new Map<string, string[]>();
+      for (const e of escalas) porAcao.set(e.acaoId, [...(porAcao.get(e.acaoId) ?? []), `${e.promotora.nome}${e.cacheCentavos ? ` (${reais(e.cacheCentavos)})` : ""}`]);
+      for (const [acaoId, nomes] of porAcao) {
+        await historico(tx, acaoId, user.name, d.pago ? "Marcou cachê como pago" : "Desmarcou cachê pago", { nota: nomes.join(", ") });
+      }
+      return escalas.length;
+    });
+    refreshAll();
+    return { ok: true, total };
+  } catch (e) {
+    return falha(e);
+  }
+}
+
+/* -------------------------------------------------------------------------- */
 /* Cadastros                                                                   */
 /* -------------------------------------------------------------------------- */
 
@@ -519,9 +553,10 @@ export async function salvarEvento(input: {
         inicio: diaOuNulo,
         fim: diaOuNulo,
         orcamento: dinheiro("Orçamento"),
-        projectId: idOuNulo,
+        projectId: z.string({ error: "Escolha o projeto do gestor a que este evento pertence." }).trim().min(1, "Escolha o projeto do gestor a que este evento pertence."),
       })
       .parse(input);
+    if (!(await db.project.findUnique({ where: { id: d.projectId }, select: { id: true } }))) throw new Error("Projeto não encontrado. Recarregue a página.");
     if (d.inicio && d.fim && d.fim < d.inicio) throw new Error("O fim do evento não pode ser antes do início.");
     const dados = {
       nome: d.nome,

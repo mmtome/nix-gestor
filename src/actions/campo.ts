@@ -128,3 +128,16 @@ export async function campoOcorrencia(input: { token: string; tipo: string; text
     return falha(e);
   }
 }
+
+/** O app está aberto: marca "visto agora" (no máximo uma gravação por minuto). Sem resposta. */
+export async function campoPresenca(token: string): Promise<void> {
+  if (typeof token !== "string" || token.length < 16 || token.length > 64) return;
+  try {
+    await db.ativEscala.updateMany({
+      where: { token, OR: [{ vistoEm: null }, { vistoEm: { lt: new Date(Date.now() - 60_000) } }] },
+      data: { vistoEm: new Date() },
+    });
+  } catch {
+    // presença é só informativa
+  }
+}

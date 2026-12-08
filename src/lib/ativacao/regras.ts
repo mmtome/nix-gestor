@@ -141,6 +141,11 @@ export type EscalaTela = {
   leads: number;
   aceitacao: number | null;
   observacao: string;
+  /** Última vez que abriu ou usou o app. */
+  visto: string | null;
+  /** Quando o cachê foi marcado como pago (null = a pagar). */
+  cachePago: string | null;
+  cachePagoPor: string | null;
   fotos: FotoTela[];
   ocorrencias: OcorrenciaTela[];
 };
@@ -161,6 +166,8 @@ export type AcaoTela = {
   id: string;
   titulo: string;
   evento: Ref | null;
+  /** Projeto do gestor, pelo evento. */
+  projeto: Ref | null;
   marca: Ref | null;
   local: string;
   cidade: string;
@@ -247,9 +254,11 @@ export function horario(inicio: string | null, fim: string | null): string {
 export type Periodo = { de: string; ate: string };
 
 export const PRESETS_ATIV = [
+  { id: "hoje", rotulo: "Hoje" },
+  { id: "7d", rotulo: "7 dias" },
   { id: "mes", rotulo: "Este mês" },
   { id: "mes-passado", rotulo: "Mês passado" },
-  { id: "30d", rotulo: "Últimos 30 dias" },
+  { id: "30d", rotulo: "30 dias" },
   { id: "prox30", rotulo: "Próximos 30 dias" },
   { id: "ano", rotulo: "Este ano" },
 ] as const;
@@ -260,6 +269,10 @@ export function periodoDoPreset(id: PresetAtiv, hoje: string): Periodo {
   const mm = (n: number) => String(n).padStart(2, "0");
   const ultimo = (ano: number, mes: number) => new Date(Date.UTC(ano, mes, 0)).getUTCDate();
   switch (id) {
+    case "hoje":
+      return { de: hoje, ate: hoje };
+    case "7d":
+      return { de: somarDias(hoje, -6), ate: hoje };
     case "mes":
       return { de: `${a}-${mm(m)}-01`, ate: `${a}-${mm(m)}-${mm(ultimo(a, m))}` };
     case "mes-passado": {
@@ -285,9 +298,9 @@ export function presetDoPeriodo(p: Periodo, hoje: string): PresetAtiv | null {
 export const MAXIMO_DIAS = 400;
 
 /** Período da URL consertado (aceita futuro: a agenda olha para a frente). Padrão: este mês. */
-export function lerPeriodoAtiv(de: unknown, ate: unknown, hoje: string): Periodo {
+export function lerPeriodoAtiv(de: unknown, ate: unknown, hoje: string, padrao: PresetAtiv = "mes"): Periodo {
   const ok = (s: unknown): s is string => typeof s === "string" && diaValido(s);
-  if (!ok(de) || !ok(ate)) return periodoDoPreset("mes", hoje);
+  if (!ok(de) || !ok(ate)) return periodoDoPreset(padrao, hoje);
   const p = de <= ate ? { de, ate } : { de: ate, ate: de };
   if (diasEntre(p.de, p.ate) + 1 > MAXIMO_DIAS) return { de: somarDias(p.ate, -(MAXIMO_DIAS - 1)), ate: p.ate };
   return p;
@@ -711,7 +724,7 @@ export type DadosPainelAtiv = {
   financeiro: Financeiro;
   custoPorAbordagem: number | null;
   serie: PontoDia[];
-  granularidade: "dia" | "semana" | "mes";
+  granularidade: Granularidade;
   porMarca: LinhaGrupo[];
   porEvento: LinhaGrupo[];
   porCidade: LinhaGrupo[];
@@ -790,10 +803,14 @@ export function rankingPromotoras(acoes: AcaoTela[], hoje: string): LinhaPromoto
     .sort((a, b) => b.nota - a.nota || b.abordagens - a.abordagens || a.nome.localeCompare(b.nome, PT));
 }
 
-function serieDoPeriodo(p: Periodo, realizadas: AcaoTela[]): { serie: PontoDia[]; granularidade: "dia" | "semana" | "mes" } {
+export type Faixa = { de: string; ate: string; rotulo: string; titulo: string };
+export type Granularidade = "dia" | "semana" | "mes";
+
+/** Fatias do período para os gráficos: dia até 62 dias, semana até 190, depois mês. */
+export function faixasDoPeriodo(p: Periodo): { faixas: Faixa[]; granularidade: Granularidade } {
   const dias = diasEntre(p.de, p.ate) + 1;
-  const granularidade = dias <= 62 ? "dia" : dias <= 190 ? "semana" : "mes";
-  const faixas: { de: string; ate: string; rotulo: string; titulo: string }[] = [];
+  const granularidade: Granularidade = dias <= 62 ? "dia" : dias <= 190 ? "semana" : "mes";
+  const faixas: Faixa[] = [];
   if (granularidade === "dia") {
     for (let d = p.de; d <= p.ate; d = somarDias(d, 1)) faixas.push({ de: d, ate: d, rotulo: mostrarDia(d, true), titulo: `${nomeDiaDaSemana(d)}, ${mostrarDia(d)}` });
   } else if (granularidade === "semana") {
@@ -815,6 +832,11 @@ function serieDoPeriodo(p: Periodo, realizadas: AcaoTela[]): { serie: PontoDia[]
       d = somarDias(ate, 1);
     }
   }
+  return { faixas, granularidade };
+}
+
+function serieDoPeriodo(p: Periodo, realizadas: AcaoTela[]): { serie: PontoDia[]; granularidade: Granularidade } {
+  const { faixas, granularidade } = faixasDoPeriodo(p);
   const serie = faixas.map((f) => {
     const dentro = realizadas.filter((a) => a.dia >= f.de && a.dia <= f.ate);
     return {

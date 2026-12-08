@@ -21,6 +21,8 @@ export default async function AcoesPage({ searchParams }: Props) {
       novaAberta={q.nova === "1"}
       diaNova={typeof q.dia === "string" ? q.dia : undefined}
       eventoNova={typeof q.evento === "string" ? q.evento : undefined}
+      filtroEvento={q.nova !== "1" && typeof q.evento === "string" ? q.evento : ""}
+      filtroProjeto={typeof q.projeto === "string" ? q.projeto : ""}
     />
   );
 }

@@ -333,3 +333,36 @@ input[type="time"] {
     break-before: page;
   }
 }
+
+/* Livro de fotos da Ativação: só existe na impressão (A4 retrato, branco). */
+.livro-fotos {
+  page: livro;
+}
+@page livro {
+  size: A4 portrait;
+  margin: 10mm;
+}
+@media screen {
+  .livro-fotos {
+    display: none;
+  }
+}
+@media print {
+  html:has(.livro-fotos),
+  html:has(.livro-fotos) body {
+    background: #ffffff;
+  }
+  .livro-fotos {
+    display: block;
+    color: #15101a;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .livro-fotos figure,
+  .livro-fotos .evitar-quebra {
+    break-inside: avoid;
+  }
+  .livro-fotos .quebra-antes {
+    break-before: page;
+  }
+}

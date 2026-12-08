@@ -9,6 +9,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { NewProjectModal } from "./NewProjectModal";
 import { logoutAction } from "@/actions/auth";
 import type { ContextProject } from "./AppContext";
+import { MENU_ATIVACAO, itemAtivo } from "@/components/ativacao/menu";
 
 const NAV = [
   { href: "/home", label: "Página inicial", icon: Home },
@@ -24,16 +25,21 @@ export function Sidebar({
   projects,
   unread,
   sacPendentes,
+  ativPendentes,
   user,
 }: {
   projects: ContextProject[];
   unread: number;
   /** Cards do SAC em "Aguardando resposta". */
   sacPendentes: number;
+  /** Ações da Ativação aguardando aprovação. */
+  ativPendentes: number;
   user: { name: string; email: string; avatarColor: string };
 }) {
   const pathname = usePathname();
   const [newProject, setNewProject] = useState(false);
+  const naAtivacao = pathname === "/ativacao" || pathname.startsWith("/ativacao/");
+  const subAtivo = naAtivacao ? itemAtivo(pathname).href : null;
 
   return (
     <aside className="flex w-[248px] shrink-0 flex-col border-r border-line bg-graphite">
@@ -43,32 +49,63 @@ export function Sidebar({
         </Link>
       </div>
 
-      <nav className="px-2">
+      <nav className="shrink-0 px-2">
         {NAV.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
-            <Link
-              key={href}
-              href={href}
-              className={`mb-0.5 flex items-center gap-2.5 rounded-md px-2.5 py-[7px] text-[13px] transition ${
-                active
-                  ? "bg-brand-soft font-medium text-text"
-                  : "text-dim hover:bg-surface hover:text-text"
-              }`}
-            >
-              <Icon className={`h-[15px] w-[15px] ${active ? "text-accent" : "text-muted"}`} />
-              <span className="flex-1 truncate">{label}</span>
-              {href === "/inbox" && unread > 0 && (
-                <span className="rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                  {unread > 99 ? "99+" : unread}
-                </span>
+            <div key={href}>
+              <Link
+                href={href}
+                className={`mb-0.5 flex items-center gap-2.5 rounded-md px-2.5 py-[7px] text-[13px] transition ${
+                  active
+                    ? "bg-brand-soft font-medium text-text"
+                    : "text-dim hover:bg-surface hover:text-text"
+                }`}
+              >
+                <Icon className={`h-[15px] w-[15px] ${active ? "text-accent" : "text-muted"}`} />
+                <span className="flex-1 truncate">{label}</span>
+                {href === "/inbox" && unread > 0 && (
+                  <span className="rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                    {unread > 99 ? "99+" : unread}
+                  </span>
+                )}
+                {href === "/sac" && sacPendentes > 0 && (
+                  <span className="rounded-full bg-warn px-1.5 py-0.5 text-[10px] font-semibold text-ink">
+                    {sacPendentes > 99 ? "99+" : sacPendentes}
+                  </span>
+                )}
+                {href === "/ativacao" && !naAtivacao && ativPendentes > 0 && (
+                  <span className="rounded-full bg-warn px-1.5 py-0.5 text-[10px] font-semibold text-ink" title="Ações aguardando aprovação">
+                    {ativPendentes > 99 ? "99+" : ativPendentes}
+                  </span>
+                )}
+              </Link>
+              {href === "/ativacao" && naAtivacao && (
+                <div className="mb-1 ml-[17px] border-l border-line pl-2">
+                  {MENU_ATIVACAO.map((m) => {
+                    const ativo = subAtivo === m.href;
+                    const Icone = m.icone;
+                    return (
+                      <Link
+                        key={m.href}
+                        href={m.href}
+                        className={`mb-px flex items-center gap-2 rounded-md px-2 py-[5px] text-[12.5px] transition ${
+                          ativo ? "bg-surface font-medium text-text" : "text-dim hover:bg-surface hover:text-text"
+                        }`}
+                      >
+                        <Icone className={`h-[14px] w-[14px] shrink-0 ${ativo ? "text-accent" : "text-muted"}`} />
+                        <span className="flex-1 truncate">{m.rotulo}</span>
+                        {m.href === "/ativacao/pendencias" && ativPendentes > 0 && (
+                          <span className="rounded-full bg-warn px-1.5 py-px text-[10px] font-semibold text-ink" title="Ações aguardando aprovação">
+                            {ativPendentes > 99 ? "99+" : ativPendentes}
+                          </span>
+                        )}
+                      </Link>
+                    );
+                  })}
+                </div>
               )}
-              {href === "/sac" && sacPendentes > 0 && (
-                <span className="rounded-full bg-warn px-1.5 py-0.5 text-[10px] font-semibold text-ink">
-                  {sacPendentes > 99 ? "99+" : sacPendentes}
-                </span>
-              )}
-            </Link>
+            </div>
           );
         })}
       </nav>

@@ -25,7 +25,7 @@ export function FormAcao({
   aberto: boolean;
   aoFechar: () => void;
   aoSalvar: (id: string) => void;
-  cadastros: Pick<Cadastros, "eventos" | "marcas" | "usuarios">;
+  cadastros: Pick<Cadastros, "eventos" | "marcas" | "usuarios" | "projetos">;
   acao?: AcaoTela | null;
   diaInicial?: string;
   eventoInicial?: string;
@@ -81,14 +81,26 @@ export function FormAcao({
         <Campo rotulo="Nome da ação *" className="sm:col-span-6">
           <input className="field" value={f.titulo} onChange={muda("titulo")} placeholder="Ex.: Estande na arena principal" autoFocus maxLength={120} />
         </Campo>
-        <Campo rotulo="Evento / campanha" className="sm:col-span-3">
+        <Campo
+          rotulo="Evento / campanha"
+          className="sm:col-span-3"
+          dica={(() => {
+            const ev = cadastros.eventos.find((e) => e.id === f.eventoId);
+            if (!ev) return "Escolha o evento para a ação aparecer no projeto do gestor.";
+            const pr = cadastros.projetos.find((x) => x.id === ev.projectId);
+            return pr ? `Projeto: ${pr.nome}` : "Este evento ainda não tem projeto (ajuste em Cadastros).";
+          })()}
+        >
           <select className="field" value={f.eventoId} onChange={(e) => escolherEvento(e.target.value)}>
             <option value="">Sem evento</option>
-            {cadastros.eventos.map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.nome}
-              </option>
-            ))}
+            {cadastros.eventos.map((e) => {
+              const pr = cadastros.projetos.find((x) => x.id === e.projectId);
+              return (
+                <option key={e.id} value={e.id}>
+                  {pr ? `${e.nome} · ${pr.nome}` : e.nome}
+                </option>
+              );
+            })}
           </select>
         </Campo>
         <Campo rotulo="Marca / patrocinador" className="sm:col-span-3">

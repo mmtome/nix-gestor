@@ -15,12 +15,11 @@ import {
   type DadosPainelAtiv,
   type LinhaGrupo,
 } from "@/lib/ativacao/regras";
-import { BarraPeriodo, Cartao, FiltroUrl, Kpi, Secao, Vazio } from "./pecas";
+import type { Filtros } from "@/lib/ativacao/visoes";
+import { BarraFiltros, BarraPeriodo, Cartao, Kpi, Secao, Vazio, type OpcoesFiltro } from "./pecas";
 
 const BOM = "#6FDCA5";
 const RUIM = "#F2856B";
-
-type Opcao = { valor: string; rotulo: string };
 
 export function PainelAtivacao({
   d,
@@ -29,8 +28,8 @@ export function PainelAtivacao({
   vazio,
 }: {
   d: DadosPainelAtiv;
-  filtros: { marca: string; evento: string; cidade: string };
-  opcoes: { marcas: Opcao[]; eventos: Opcao[]; cidades: Opcao[] };
+  filtros: Filtros;
+  opcoes: OpcoesFiltro;
   vazio: boolean;
 }) {
   const r = d.resultado;
@@ -50,15 +49,13 @@ export function PainelAtivacao({
           </button>
         </div>
       </div>
-      <div className="mt-3 flex flex-wrap gap-2 print:hidden">
-        <FiltroUrl nome="marca" rotulo="Todas as marcas" opcoes={opcoes.marcas} valor={filtros.marca} />
-        <FiltroUrl nome="evento" rotulo="Todos os eventos" opcoes={opcoes.eventos} valor={filtros.evento} />
-        <FiltroUrl nome="cidade" rotulo="Todas as cidades" opcoes={opcoes.cidades} valor={filtros.cidade} />
+      <div className="mt-3">
+        <BarraFiltros opcoes={opcoes} filtros={filtros} />
       </div>
 
       <h2 className="painel-titulo mt-5 text-[13px] text-muted">
         Painel de ações · <span className="text-text">{periodoPorExtenso(d.periodo)}</span>
-        {[filtros.marca, filtros.evento, filtros.cidade].some(Boolean) && " · com filtros"}
+        {[filtros.marca, filtros.evento, filtros.projeto, filtros.cidade].some(Boolean) && " · com filtros"}
       </h2>
 
       {vazio ? (

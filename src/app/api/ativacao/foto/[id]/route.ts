@@ -9,12 +9,13 @@ import { refreshAll } from "@/lib/revalidate";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-export async function GET(_req: Request, { params }: Ctx) {
+/** ?mini=1 devolve a miniatura (480 px) para as galerias. */
+export async function GET(req: Request, { params }: Ctx) {
   if (!(await getSession())) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
   const { id } = await params;
   const foto = await db.ativFoto.findUnique({ where: { id }, select: { key: true } });
   if (!foto) return NextResponse.json({ error: "not_found" }, { status: 404 });
-  return respostaDaFoto(foto.key);
+  return respostaDaFoto(foto.key, new URL(req.url).searchParams.get("mini") === "1");
 }
 
 export async function DELETE(_req: Request, { params }: Ctx) {

@@ -10,6 +10,7 @@ import {
   type EtapaFoto,
   type Ref,
   type TipoLancamento,
+  tituloCidade,
 } from "./regras";
 
 /* ============================================================================
@@ -17,7 +18,7 @@ import {
    ========================================================================== */
 
 export const INCLUIR_ACAO = {
-  evento: { select: { id: true, nome: true } },
+  evento: { select: { id: true, nome: true, project: { select: { id: true, name: true } } } },
   marca: { select: { id: true, nome: true } },
   responsavel: { select: { id: true, name: true } },
   escalas: {
@@ -58,6 +59,9 @@ export function escalaParaTela(e: EscalaDoBanco, url: (fotoId: string) => string
     leads: e.leads,
     aceitacao: e.aceitacao,
     observacao: e.observacao,
+    visto: e.vistoEm?.toISOString() ?? null,
+    cachePago: e.cachePagoEm?.toISOString() ?? null,
+    cachePagoPor: e.cachePagoPor,
     fotos: e.fotos.map((f) => ({ id: f.id, etapa: etapa(f.etapa), url: url(f.id), em: f.criadoEm.toISOString() })),
     ocorrencias: e.ocorrencias.map((o) => ({
       id: o.id,
@@ -75,7 +79,8 @@ export function acaoParaTela(a: AcaoDoBanco): AcaoTela {
   return {
     id: a.id,
     titulo: a.titulo,
-    evento: a.evento,
+    evento: a.evento ? { id: a.evento.id, nome: a.evento.nome } : null,
+    projeto: a.evento?.project ? { id: a.evento.project.id, nome: a.evento.project.name } : null,
     marca: a.marca,
     local: a.local,
     cidade: a.cidade,
@@ -112,6 +117,16 @@ export function acaoParaTela(a: AcaoDoBanco): AcaoTela {
 export async function acoesEntre(de: string, ate: string, extra: Prisma.AtivAcaoWhereInput = {}): Promise<AcaoTela[]> {
   const lista = await db.ativAcao.findMany({
     where: { ...extra, data: { gte: new Date(`${de}T00:00:00-03:00`), lte: new Date(`${ate}T23:59:59-03:00`) } },
+    include: INCLUIR_ACAO,
+    orderBy: [{ data: "asc" }, { inicio: "asc" }, { titulo: "asc" }],
+  });
+  return lista.map(acaoParaTela);
+}
+
+/** Todas as ações dos eventos de um projeto do gestor (sem limite de data). */
+export async function acoesDoProjeto(projectId: string): Promise<AcaoTela[]> {
+  const lista = await db.ativAcao.findMany({
+    where: { evento: { projectId } },
     include: INCLUIR_ACAO,
     orderBy: [{ data: "asc" }, { inicio: "asc" }, { titulo: "asc" }],
   });
@@ -161,5 +176,19 @@ export async function lerCadastros(): Promise<Cadastros> {
     })),
     usuarios: usuarios.map((u) => ({ id: u.id, nome: u.name })),
     projetos: projetos.map((p) => ({ id: p.id, nome: p.name })),
+  };
+}
+
+/** Opções dos filtros comuns, a partir dos cadastros e das ações carregadas. */
+export function opcoesDeFiltro(c: Cadastros, acoes: AcaoTela[]) {
+  const cidades = [...new Set(acoes.map((a) => (a.cidade ? tituloCidade(a.cidade) : "")).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const nomeProjeto = new Map(c.projetos.map((p) => [p.id, p.nome]));
+  const comEvento = new Set(c.eventos.map((e) => e.projectId).filter(Boolean));
+  return {
+    marcas: c.marcas.map((m) => ({ valor: m.id, rotulo: m.nome })),
+    eventos: c.eventos.map((e) => ({ valor: e.id, rotulo: e.projectId ? `${e.nome} · ${nomeProjeto.get(e.projectId) ?? ""}` : e.nome })),
+    projetos: c.projetos.filter((p) => comEvento.has(p.id)).map((p) => ({ valor: p.id, rotulo: p.nome })),
+    cidades: cidades.map((x) => ({ valor: x, rotulo: x })),
+    pessoas: c.promotoras.map((p) => ({ valor: p.id, rotulo: p.nome })),
   };
 }

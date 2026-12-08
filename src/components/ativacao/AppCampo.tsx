@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Camera, Check, CheckCircle2, Clock, Loader2, LogIn, LogOut, MapPin, Minus, Plus, Star, Trash2 } from "lucide-react";
 import { Symbol } from "@/components/brand/Logo";
-import { campoCheckin, campoCheckout, campoOcorrencia, campoResultado } from "@/actions/campo";
+import { campoCheckin, campoCheckout, campoOcorrencia, campoPresenca, campoResultado } from "@/actions/campo";
 import {
   ETAPAS_FOTO,
   NOME_ETAPA,
@@ -63,6 +63,20 @@ export function AppCampo({
   const [localizando, setLocalizando] = useState(false);
   const primeiro = e.promotora.nome.split(" ")[0];
   const podeEditar = !bloqueioEdicao;
+
+  // Avisa o gestor que o app está aberto (mapa operacional: "online agora").
+  useEffect(() => {
+    const avisar = () => {
+      if (document.visibilityState === "visible") void campoPresenca(token);
+    };
+    avisar();
+    const t = setInterval(avisar, 120_000);
+    document.addEventListener("visibilitychange", avisar);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", avisar);
+    };
+  }, [token]);
 
   function checkin() {
     setErro(null);
