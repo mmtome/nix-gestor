@@ -81,29 +81,34 @@ input[type="time"] {
 }
 
 /* Componentes base -------------------------------------------------------- */
-.field {
-  @apply w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-text
-         outline-none transition placeholder:text-faint;
-}
-.field:focus {
-  @apply border-accent;
-}
+/* Na camada "components": assim os utilitários escritos ao lado (w-40, py-1.5,
+   text-[12px]…) passam por cima do padrão, como no Tailwind 3. Fora da camada,
+   o padrão vencia e os ajustes eram ignorados. */
+@layer components {
+  .field {
+    @apply w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-text
+           outline-none transition placeholder:text-faint;
+  }
+  .field:focus {
+    @apply border-accent;
+  }
 
-.btn-primary {
-  @apply inline-flex items-center justify-center gap-2 rounded-md bg-brand px-3.5 py-2
-         text-sm font-semibold text-white transition hover:bg-brand-hover
-         disabled:cursor-not-allowed disabled:opacity-50;
-}
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-md bg-brand px-3.5 py-2
+           text-sm font-semibold text-white transition hover:bg-brand-hover
+           disabled:cursor-not-allowed disabled:opacity-50;
+  }
 
-.btn-ghost {
-  @apply inline-flex items-center justify-center gap-2 rounded-md border border-line
-         bg-transparent px-3 py-1.5 text-sm text-dim transition
-         hover:border-faint hover:bg-surface hover:text-text
-         disabled:cursor-not-allowed disabled:opacity-50;
-}
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-line
+           bg-transparent px-3 py-1.5 text-sm text-dim transition
+           hover:border-faint hover:bg-surface hover:text-text
+           disabled:cursor-not-allowed disabled:opacity-50;
+  }
 
-.card {
-  @apply rounded-[10px] border border-line bg-graphite;
+  .card {
+    @apply rounded-[10px] border border-line bg-graphite;
+  }
 }
 
 /* Conteúdo rich-text (descrições e comentários) --------------------------- */
