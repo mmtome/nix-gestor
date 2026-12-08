@@ -131,7 +131,7 @@ export function Equipamentos({
   return (
     <div className="flex h-full flex-col">
       {/* Cabeçalho */}
-      <div className="border-b border-line px-6 pb-3 pt-5">
+      <div className="border-b border-line px-4 pb-3 pt-4 sm:px-6 sm:pt-5">
         <div className="flex flex-wrap items-center gap-3">
           <div className="min-w-0 flex-1">
             <h1 className="text-[20px] font-semibold tracking-tight">Equipamentos</h1>
@@ -214,7 +214,7 @@ export function Equipamentos({
       </div>
 
       {/* Conteúdo */}
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
         {aba === "inventario" ? (
           <>
             {emprestadosVisiveis.length > 0 && (

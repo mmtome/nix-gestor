@@ -221,11 +221,11 @@ export function ListView({
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {/* Cabeçalho de colunas */}
-        <div className="sticky top-0 z-10 grid grid-cols-[1fr_130px_96px_150px_44px] items-center gap-2 border-b border-line bg-ink px-5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-faint">
+        <div className="sticky top-0 z-10 grid grid-cols-[minmax(0,1fr)_auto_32px] md:grid-cols-[1fr_130px_96px_150px_44px] items-center gap-2 border-b border-line bg-ink px-3 py-1.5 md:px-5 text-[10px] font-semibold uppercase tracking-wider text-faint">
           <span>Nome da tarefa</span>
           <span>Prazo</span>
-          <span>Duração</span>
-          <span>Tags</span>
+          <span className="hidden md:block">Duração</span>
+          <span className="hidden md:block">Tags</span>
           <span className="text-center">Resp.</span>
         </div>
 
@@ -241,7 +241,7 @@ export function ListView({
             const isCollapsed = collapsed[g.id];
             return (
               <section key={g.id}>
-                <div className="flex items-center gap-1.5 px-5 pb-1 pt-4">
+                <div className="flex items-center gap-1.5 px-3 pb-1 pt-4 md:px-5">
                   <button
                     onClick={() => setCollapsed((p) => ({ ...p, [g.id]: !p[g.id] }))}
                     className="rounded p-0.5 text-muted transition hover:bg-surface hover:text-text"
@@ -285,7 +285,7 @@ export function ListView({
                       ))}
 
                       {g.tasks.length === 0 && (
-                        <p className="px-5 py-2 text-[12px] text-faint">Nenhuma tarefa aqui.</p>
+                        <p className="px-3 py-2 text-[12px] text-faint md:px-5">Nenhuma tarefa aqui.</p>
                       )}
 
                       <InlineAdd
@@ -365,7 +365,7 @@ function TaskRow({
       <div
         ref={setNodeRef}
         style={{ transform: CSS.Transform.toString(transform), transition }}
-        className={`group grid cursor-pointer grid-cols-[1fr_130px_96px_150px_44px] items-center gap-2 border-b border-line/60 px-5 py-[7px] transition hover:bg-graphite ${
+        className={`group grid cursor-pointer grid-cols-[minmax(0,1fr)_auto_32px] md:grid-cols-[1fr_130px_96px_150px_44px] items-center gap-2 border-b border-line/60 px-3 py-2 md:px-5 md:py-[7px] transition hover:bg-graphite ${
           isDragging ? "opacity-40" : ""
         }`}
         onClick={onOpen}
@@ -463,11 +463,11 @@ function TaskRow({
           {due ? formatDue(due, task.dueHasTime) : ""}
         </span>
 
-        <span className="truncate text-[12px] text-muted">
+        <span className="hidden truncate text-[12px] text-muted md:block">
           {formatDuration(task.estimatedMinutes)}
         </span>
 
-        <span className="flex flex-wrap gap-1 overflow-hidden">
+        <span className="hidden flex-wrap gap-1 overflow-hidden md:flex">
           {task.tags.slice(0, 2).map((t) => (
             <TagPill key={t.id} tag={t} size="sm" />
           ))}
@@ -497,7 +497,7 @@ function TaskRow({
             <div
               key={s.id}
               onClick={() => onOpenSubtask(s.id)}
-              className="grid cursor-pointer grid-cols-[1fr_130px_96px_150px_44px] items-center gap-2 border-b border-line/40 bg-graphite/40 py-[6px] pl-[68px] pr-5 transition hover:bg-graphite"
+              className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto_32px] md:grid-cols-[1fr_130px_96px_150px_44px] items-center gap-2 border-b border-line/40 bg-graphite/40 py-2 pl-10 pr-3 md:py-[6px] md:pl-[68px] md:pr-5 transition hover:bg-graphite"
             >
               <div className="flex min-w-0 items-center gap-2">
                 <CheckCircle
@@ -520,8 +520,8 @@ function TaskRow({
               >
                 {sDue ? formatDue(sDue, s.dueHasTime) : ""}
               </span>
-              <span />
-              <span />
+              <span className="hidden md:block" />
+              <span className="hidden md:block" />
               <span className="flex justify-center">
                 {s.assignee ? (
                   <Avatar name={s.assignee.name} color={s.assignee.avatarColor} size="xs" />
@@ -555,7 +555,7 @@ function InlineAdd({
     return (
       <button
         onClick={onActivate}
-        className="flex w-full items-center gap-2 px-5 py-2 text-[12.5px] text-faint transition hover:bg-graphite hover:text-dim"
+        className="flex w-full items-center gap-2 px-3 py-2 text-[12.5px] text-faint md:px-5 transition hover:bg-graphite hover:text-dim"
       >
         <Plus className="h-3.5 w-3.5" />
         Adicionar tarefa…
@@ -564,7 +564,7 @@ function InlineAdd({
   }
 
   return (
-    <div className="px-5 py-1.5">
+    <div className="px-3 py-1.5 md:px-5">
       <input
         autoFocus
         value={title}

@@ -61,7 +61,7 @@ export function ProjectHeader({
   const status = project.status as ProjectStatus;
 
   return (
-    <header className="shrink-0 border-b border-line bg-graphite px-5 pt-3.5 print:hidden">
+    <header className="shrink-0 border-b border-line bg-graphite px-4 pt-3.5 sm:px-5 print:hidden">
       <div className="flex items-center gap-2.5">
         <span
           className="h-4 w-4 shrink-0 rounded-[4px]"
@@ -79,7 +79,7 @@ export function ProjectHeader({
               });
             } else if (!v) setName(project.name);
           }}
-          className="min-w-0 max-w-md rounded bg-transparent px-1 py-0.5 text-[17px] font-semibold tracking-tight outline-none transition hover:bg-surface focus:bg-surface"
+          className="min-w-0 max-w-md flex-1 rounded bg-transparent px-1 py-0.5 text-[17px] font-semibold tracking-tight outline-none transition hover:bg-surface focus:bg-surface sm:flex-none"
         />
 
         <button
@@ -140,7 +140,7 @@ export function ProjectHeader({
         </Popover>
 
         <div className="ml-auto flex items-center gap-2">
-          <div className="flex -space-x-1.5">
+          <div className="hidden -space-x-1.5 sm:flex">
             {members.slice(0, 5).map((m) => (
               <Avatar key={m.id} name={m.name} color={m.avatarColor} size="sm" title={m.name} />
             ))}
@@ -150,7 +150,7 @@ export function ProjectHeader({
             className="btn-ghost py-1 text-[12px]"
           >
             <Users className="h-3.5 w-3.5" />
-            Membros
+            <span className="hidden sm:inline">Membros</span>
           </button>
           <Popover
             width="w-44"
@@ -179,7 +179,8 @@ export function ProjectHeader({
         </div>
       </div>
 
-      <nav className="mt-3 flex gap-1">
+      {/* No celular as abas rolam para o lado. */}
+      <nav className="-mx-4 mt-3 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
         {TABS.map((t) => {
           const href = `/projects/${project.id}/${t.seg}`;
           // startsWith cobre as subpáginas: um relatório aberto mantém a aba marcada.
@@ -188,7 +189,7 @@ export function ProjectHeader({
             <Link
               key={t.seg}
               href={href}
-              className={`-mb-px border-b-2 px-3 pb-2.5 pt-1 text-[13px] transition ${
+              className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 pb-2.5 pt-1 text-[13px] transition ${
                 active
                   ? "border-accent font-medium text-text"
                   : "border-transparent text-muted hover:text-dim"

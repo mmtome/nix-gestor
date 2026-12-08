@@ -168,7 +168,7 @@ export function TaskDrawer() {
     <>
       <div className="fixed inset-0 z-40 bg-black/40 animate-fade" onClick={close} />
       <aside
-        className={`fixed right-0 top-0 z-50 flex h-screen flex-col border-l border-line bg-graphite shadow-2xl animate-drawer ${
+        className={`fixed right-0 top-0 z-50 flex h-dvh flex-col border-l border-line bg-graphite shadow-2xl animate-drawer ${
           full ? "w-full" : "w-full max-w-[560px]"
         }`}
       >
@@ -196,7 +196,7 @@ export function TaskDrawer() {
               mutate={mutate}
             />
 
-            <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 sm:px-6">
               {t.parent && (
                 <button
                   onClick={() => router.push(`${pathname}?task=${t.parent!.id}`, { scroll: false })}
@@ -394,7 +394,7 @@ function TitleField({
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[132px_1fr] items-start gap-2 py-1">
+    <div className="grid grid-cols-[104px_1fr] items-start gap-2 py-1 sm:grid-cols-[132px_1fr]">
       <div className="pt-1.5 text-[12px] text-muted">{label}</div>
       <div className="min-w-0">{children}</div>
     </div>

@@ -28,7 +28,7 @@ export function Modal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-4 pt-[12vh] animate-fade">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-3 pt-[5vh] animate-fade sm:p-4 sm:pt-[12vh]">
       <div className="absolute inset-0" onClick={onClose} aria-hidden="true" />
       <div className={`card relative z-10 w-full ${width} shadow-2xl`}>
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
@@ -41,7 +41,7 @@ export function Modal({
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="p-5">{children}</div>
+        <div className="p-4 sm:p-5">{children}</div>
       </div>
     </div>
   );

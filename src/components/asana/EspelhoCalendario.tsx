@@ -13,7 +13,16 @@ import { Check, Layers, Loader2, Paperclip, RefreshCw, TriangleAlert } from "luc
 import { fmtTZ, zonedDayKey } from "@/lib/dates";
 import { corDoTipo, type PecaCalendario, type StatusEspelho } from "@/lib/asana/espelhoVisual";
 
-export function PillAsana({ peca, onOpen }: { peca: PecaCalendario; onOpen: () => void }) {
+export function PillAsana({
+  peca,
+  onOpen,
+  grande = false,
+}: {
+  peca: PecaCalendario;
+  onOpen: () => void;
+  /** Linha maior, para tocar com o dedo (lista do mês no celular). */
+  grande?: boolean;
+}) {
   const cor = corDoTipo(peca.tipo);
   const titulo = [
     peca.nome,
@@ -29,20 +38,20 @@ export function PillAsana({ peca, onOpen }: { peca: PecaCalendario; onOpen: () =
     <button
       type="button"
       onClick={onOpen}
-      className={`mb-0.5 flex w-full cursor-pointer items-center gap-1 rounded px-1.5 py-[3px] text-left text-[10px] leading-tight transition hover:brightness-125 ${
-        peca.concluida ? "opacity-75" : ""
-      }`}
+      className={`flex w-full cursor-pointer items-center rounded text-left leading-tight transition hover:brightness-125 ${
+        grande ? "gap-2 px-2.5 py-2 text-[13px]" : "mb-0.5 gap-1 px-1.5 py-[3px] text-[10px]"
+      } ${peca.concluida ? "opacity-75" : ""}`}
       style={{ backgroundColor: `${cor}26`, color: cor, borderLeft: `2px solid ${cor}` }}
       title={titulo}
     >
       {peca.concluida ? (
-        <Check className="h-2.5 w-2.5 shrink-0" strokeWidth={3} />
+        <Check className={`${grande ? "h-3.5 w-3.5" : "h-2.5 w-2.5"} shrink-0`} strokeWidth={3} />
       ) : (
-        <span className="h-1.5 w-1.5 shrink-0 rounded-sm" style={{ backgroundColor: cor }} aria-hidden />
+        <span className={`${grande ? "h-2 w-2" : "h-1.5 w-1.5"} shrink-0 rounded-sm`} style={{ backgroundColor: cor }} aria-hidden />
       )}
       {peca.hora && <span className="shrink-0 font-semibold opacity-80">{peca.hora}</span>}
       <span className="min-w-0 truncate">{peca.nome}</span>
-      {peca.anexos > 0 && <Paperclip className="ml-auto h-2.5 w-2.5 shrink-0 opacity-70" aria-label={`${peca.anexos} arquivos`} />}
+      {peca.anexos > 0 && <Paperclip className={`ml-auto ${grande ? "h-3.5 w-3.5" : "h-2.5 w-2.5"} shrink-0 opacity-70`} aria-label={`${peca.anexos} arquivos`} />}
       {peca.etapasTotal > 0 && (
         <span className={`${peca.anexos > 0 ? "" : "ml-auto"} shrink-0 opacity-70`}>
           {peca.etapasFeitas}/{peca.etapasTotal}

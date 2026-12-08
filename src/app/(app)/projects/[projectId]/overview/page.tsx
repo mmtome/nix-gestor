@@ -26,7 +26,7 @@ export default async function OverviewPage({
   const status = project.status as ProjectStatus;
 
   return (
-    <div className="h-full overflow-y-auto px-6 py-6">
+    <div className="h-full overflow-y-auto px-4 py-5 sm:px-6 sm:py-6">
       <div className="mx-auto max-w-3xl">
         <h2 className="mb-1 text-[13px] font-semibold uppercase tracking-wider text-faint">
           Descrição do projeto

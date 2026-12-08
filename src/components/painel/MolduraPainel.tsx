@@ -85,7 +85,7 @@ export function MolduraPainel({
   return (
     <div className="h-full overflow-y-auto print:h-auto print:overflow-visible">
       <div className="sticky top-0 z-20 border-b border-line bg-ink/90 backdrop-blur print:hidden">
-        <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-3 gap-y-2 px-6 py-3">
+        <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6">
           <CalendarRange className="h-4 w-4 text-muted" />
           <div className="flex flex-wrap rounded-lg border border-line bg-graphite p-0.5" role="group" aria-label="Atalhos de período">
             {PRESETS.map((p) => (
@@ -119,7 +119,7 @@ export function MolduraPainel({
               min={limitarHistorico ? somarDias(hoje, -LIMITE_DIAS_ATRAS) : undefined}
               max={ate || hoje}
               onChange={(e) => setDe(e.target.value)}
-              className="field w-[138px] py-1.5! text-[12.5px]!"
+              className="field w-[138px] py-1.5! text-[16px]! sm:text-[12.5px]!"
             />
             <span className="text-[12px] text-muted">a</span>
             <label className="sr-only" htmlFor="painel-ate">
@@ -132,7 +132,7 @@ export function MolduraPainel({
               min={de}
               max={hoje}
               onChange={(e) => setAte(e.target.value)}
-              className="field w-[138px] py-1.5! text-[12.5px]!"
+              className="field w-[138px] py-1.5! text-[16px]! sm:text-[12.5px]!"
             />
             <button type="submit" disabled={!valido || !mudou || pendente} className="btn-ghost py-1.5 text-[12.5px]">
               Aplicar
@@ -163,7 +163,7 @@ export function MolduraPainel({
             </button>
           </div>
         </div>
-        {ajuste && <p className="mx-auto max-w-[1400px] px-6 pb-2 text-[11.5px] text-warn">{ajuste}</p>}
+        {ajuste && <p className="mx-auto max-w-[1400px] px-4 pb-2 sm:px-6 text-[11.5px] text-warn">{ajuste}</p>}
       </div>
 
       <div

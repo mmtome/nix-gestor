@@ -132,7 +132,7 @@ export function QuickCreateTask({
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-3">
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>
           <label className="mb-1.5 block text-xs font-medium text-dim">Responsável</label>
           <select

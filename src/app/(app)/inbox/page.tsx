@@ -51,7 +51,7 @@ export default async function InboxPage({
   }));
 
   return (
-    <div className="mx-auto max-w-3xl px-6 py-6">
+    <div className="mx-auto max-w-3xl px-4 py-5 sm:px-6 sm:py-6">
       <h1 className="text-[20px] font-semibold tracking-tight">Caixa de entrada</h1>
       <p className="mt-0.5 text-[12.5px] text-muted">
         O que mudou nas tarefas que você segue.

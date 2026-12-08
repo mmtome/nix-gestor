@@ -111,6 +111,17 @@ input[type="time"] {
   }
 }
 
+/* Celular: campo de formulário com 16 px. Abaixo disso o Safari do iPhone
+   dá zoom na tela ao tocar no campo e não volta sozinho. Fica fora de camada
+   de propósito, para vencer o tamanho miúdo das utilidades só no celular. */
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 /* Conteúdo rich-text (descrições e comentários) --------------------------- */
 .rich p {
   margin-bottom: 0.5rem;

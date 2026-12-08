@@ -252,7 +252,7 @@ export function PainelAsana({ d, projeto }: { d: DadosAsana; projeto: string }) 
     <article className="folha-painel">
       {/* ------------------------------------------------------------ capa */}
       <header
-        className="evitar-quebra relative overflow-hidden rounded-2xl border border-line px-8 py-7"
+        className="evitar-quebra relative overflow-hidden rounded-2xl border border-line px-5 py-6 sm:px-8 sm:py-7 print:px-8 print:py-7"
         style={{ background: "radial-gradient(130% 160% at 0% 0%, #5c1783 0%, #2a1235 42%, #1e1725 100%)" }}
       >
         <div className="pointer-events-none absolute -right-10 -top-16 opacity-[0.07]">

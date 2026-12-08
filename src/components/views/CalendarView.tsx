@@ -205,7 +205,7 @@ export function CalendarView({
         showGroup={false}
       />
 
-      <div className="flex shrink-0 items-center gap-2 px-5 py-2.5">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 px-3 py-2.5 sm:px-5">
         <button
           onClick={() => setCursor((c) => addMonths(c, -1))}
           className="rounded p-1 text-muted transition hover:bg-surface hover:text-text"
@@ -225,7 +225,7 @@ export function CalendarView({
           Hoje
         </button>
 
-        <div className="ml-auto flex min-w-0 items-center gap-3">
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-2 sm:ml-auto sm:w-auto">
           {asana ? (
             <EspelhoControles
               projectId={projectId}
@@ -258,8 +258,20 @@ export function CalendarView({
         }
         onDragEnd={onDragEnd}
       >
-        <div className="flex min-h-0 flex-1">
-          <div className="min-w-0 flex-1 overflow-y-auto px-5 pb-5">
+        <div className="relative flex min-h-0 flex-1">
+          <div className="min-w-0 flex-1 overflow-y-auto px-3 pb-5 sm:px-5">
+            {/* Celular: o mês vira uma lista de dias; a grade volta a partir do tablet. */}
+            <div className="sm:hidden">
+              <ListaDoMes
+                cursor={cursor}
+                byDay={byDay}
+                pecasPorDia={pecasPorDia}
+                onOpen={openTask}
+                onOpenPeca={setPecaAberta}
+              />
+            </div>
+
+            <div className="hidden sm:block">
             <div className="grid grid-cols-7 border-b border-line">
               {WEEKDAYS.map((d) => (
                 <div
@@ -295,13 +307,23 @@ export function CalendarView({
                 />
               ))}
             </div>
+            </div>
           </div>
 
           {showUndated && (
-            <aside className="w-64 shrink-0 overflow-y-auto border-l border-line bg-graphite p-3">
-              <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-faint">
-                Sem data ({undated.length})
-              </h3>
+            <aside className="absolute inset-0 z-10 overflow-y-auto bg-graphite p-3 sm:static sm:w-64 sm:shrink-0 sm:border-l sm:border-line">
+              <div className="mb-2 flex items-center justify-between">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-faint">
+                  Sem data ({undated.length + pecasSemData.length})
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowUndated(false)}
+                  className="btn-ghost py-1 text-[12px] sm:hidden"
+                >
+                  Voltar ao mês
+                </button>
+              </div>
               {undated.length + pecasSemData.length === 0 && (
                 <p className="text-[12px] text-faint">Tudo agendado. Bom sinal.</p>
               )}
@@ -311,8 +333,11 @@ export function CalendarView({
               {pecasSemData.map((p) => (
                 <PillAsana key={p.id} peca={p} onOpen={() => setPecaAberta(p.id)} />
               ))}
-              <p className="mt-3 text-[11px] leading-relaxed text-faint">
+              <p className="mt-3 hidden text-[11px] leading-relaxed text-faint sm:block">
                 Arraste para um dia do calendário para definir o prazo.
+              </p>
+              <p className="mt-3 text-[12px] leading-relaxed text-faint sm:hidden">
+                Toque numa tarefa e defina o prazo nela.
               </p>
             </aside>
           )}
@@ -329,6 +354,95 @@ export function CalendarView({
         </DragOverlay>
       </DndContext>
     </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+
+const MARCA_DO_TRECHO = { single: null, start: "começa", mid: "em andamento", end: "termina" } as const;
+
+/** O mês em lista, para o celular: só os dias com algo marcado (e hoje). */
+function ListaDoMes({
+  cursor,
+  byDay,
+  pecasPorDia,
+  onOpen,
+  onOpenPeca,
+}: {
+  cursor: Date;
+  byDay: Map<string, { task: SerializedTask; span: "single" | "start" | "mid" | "end" }[]>;
+  pecasPorDia: Map<string, PecaCalendario[]>;
+  onOpen: (id: string) => void;
+  onOpenPeca: (id: string) => void;
+}) {
+  const hoje = zonedDayKey(new Date());
+  const dias = eachDayOfInterval({ start: startOfMonth(cursor), end: endOfMonth(cursor) })
+    .map((d) => ({ d, k: format(d, "yyyy-MM-dd") }))
+    .filter(({ k }) => k === hoje || (byDay.get(k)?.length ?? 0) + (pecasPorDia.get(k)?.length ?? 0) > 0);
+
+  if (dias.length === 0) {
+    return <p className="py-12 text-center text-[13px] text-faint">Nada marcado neste mês.</p>;
+  }
+
+  return (
+    <ol className="space-y-4 pt-1">
+      {dias.map(({ d, k }) => {
+        const entradas = byDay.get(k) ?? [];
+        const pecas = pecasPorDia.get(k) ?? [];
+        const eHoje = k === hoje;
+        return (
+          <li key={k}>
+            <div className="mb-1.5 flex items-baseline gap-2 border-b border-line pb-1">
+              <span className={`text-[17px] font-semibold tabular-nums ${eHoje ? "text-accent" : ""}`}>
+                {format(d, "d")}
+              </span>
+              <span className="text-[11px] uppercase tracking-wider text-faint">
+                {WEEKDAYS[(d.getDay() + 6) % 7]}
+                {eHoje ? " · hoje" : ""}
+              </span>
+            </div>
+            {entradas.length + pecas.length === 0 ? (
+              <p className="text-[12px] text-faint">Nada marcado para hoje.</p>
+            ) : (
+              <div className="space-y-1">
+                {entradas.map(({ task, span }) => {
+                  const cor = task.tags[0]?.color ?? "#766A80";
+                  const due = task.dueAt ? new Date(task.dueAt) : null;
+                  const trecho = MARCA_DO_TRECHO[span];
+                  return (
+                    <button
+                      key={`${task.id}-${span}`}
+                      type="button"
+                      onClick={() => onOpen(task.id)}
+                      className="flex w-full items-center gap-2 rounded px-2.5 py-2 text-left text-[13px] leading-tight"
+                      style={{ backgroundColor: `${cor}2E`, color: cor, borderLeft: `2px solid ${cor}` }}
+                    >
+                      {task.completed && <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={3} />}
+                      {due && task.dueHasTime && span !== "mid" && (
+                        <span className="shrink-0 font-semibold opacity-80">{fmtTZ(due, "HH:mm")}</span>
+                      )}
+                      <span className={`min-w-0 truncate ${task.completed ? "line-through opacity-60" : ""}`}>
+                        {task.title}
+                      </span>
+                      {trecho && <span className="shrink-0 text-[11px] opacity-70">{trecho}</span>}
+                      {task.counts.subtasks > 0 && (
+                        <span className="ml-auto flex shrink-0 items-center gap-1 text-[12px] opacity-70">
+                          <ListTree className="h-3.5 w-3.5" />
+                          {task.counts.doneSubtasks}/{task.counts.subtasks}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+                {pecas.map((p) => (
+                  <PillAsana key={p.id} peca={p} onOpen={() => onOpenPeca(p.id)} grande />
+                ))}
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 

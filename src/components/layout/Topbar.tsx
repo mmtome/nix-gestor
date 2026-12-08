@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Search } from "lucide-react";
+import { Menu, Plus, Search } from "lucide-react";
 import { QuickCreateTask } from "./QuickCreateTask";
 import { NewProjectModal } from "./NewProjectModal";
 import type { ContextProject, ContextUser } from "./AppContext";
@@ -10,9 +10,12 @@ import type { ContextProject, ContextUser } from "./AppContext";
 export function Topbar({
   projects,
   users,
+  onMenu,
 }: {
   projects: ContextProject[];
   users: ContextUser[];
+  /** Abre o menu lateral (celular/tablet). */
+  onMenu?: () => void;
 }) {
   const router = useRouter();
   const [menu, setMenu] = useState(false);
@@ -45,11 +48,21 @@ export function Topbar({
   }, []);
 
   return (
-    <header className="flex h-[52px] shrink-0 items-center gap-3 border-b border-line bg-graphite px-4">
+    <header className="flex h-[52px] shrink-0 items-center gap-2 border-b border-line bg-graphite px-3 sm:gap-3 sm:px-4">
+      {onMenu && (
+        <button
+          type="button"
+          onClick={onMenu}
+          className="-ml-1 rounded-md p-2 text-dim transition hover:bg-surface hover:text-text lg:hidden"
+          aria-label="Abrir menu"
+        >
+          <Menu className="h-5 w-5" />
+        </button>
+      )}
       <div className="relative">
-        <button className="btn-primary py-1.5" onClick={() => setMenu((v) => !v)}>
+        <button className="btn-primary py-1.5" onClick={() => setMenu((v) => !v)} aria-label="Criar">
           <Plus className="h-4 w-4" />
-          Criar
+          <span className="hidden sm:inline">Criar</span>
         </button>
         {menu && (
           <>
@@ -80,7 +93,7 @@ export function Topbar({
       </div>
 
       <form
-        className="relative max-w-md flex-1"
+        className="relative min-w-0 max-w-md flex-1"
         onSubmit={(e) => {
           e.preventDefault();
           if (q.trim()) router.push(`/search?q=${encodeURIComponent(q.trim())}`);
@@ -92,14 +105,14 @@ export function Topbar({
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Buscar tarefas e projetos…"
-          className="w-full rounded-md border border-line bg-surface py-1.5 pl-9 pr-10 text-[13px] text-text outline-none transition placeholder:text-faint focus:border-accent"
+          className="w-full rounded-md border border-line bg-surface py-1.5 pl-9 pr-3 text-[16px] text-text outline-none transition placeholder:text-faint focus:border-accent sm:pr-10 sm:text-[13px]"
         />
-        <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-line px-1.5 py-0.5 text-[10px] text-faint">
+        <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-line px-1.5 py-0.5 text-[10px] text-faint sm:block">
           /
         </kbd>
       </form>
 
-      <div className="ml-auto text-[10px] font-semibold uppercase tracking-[0.2em] text-faint">
+      <div className="ml-auto hidden text-[10px] font-semibold uppercase tracking-[0.2em] text-faint xl:block">
         Foco · Energia · Precisão
       </div>
 

@@ -255,7 +255,7 @@ export function RelatorioView({
   return (
     <div className="flex h-full flex-col">
       {/* Barra de ações — fora da impressão */}
-      <header className="flex flex-wrap items-center gap-2 border-b border-line px-6 py-3 print:hidden">
+      <header className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3 sm:px-6 print:hidden">
         <Link
           href={`/projects/${projectId}/relatorio`}
           className="rounded p-1.5 text-muted transition hover:bg-surface hover:text-text"
@@ -377,7 +377,7 @@ export function RelatorioView({
       </header>
 
       {notas && notas.length > 0 && (
-        <div className="flex items-start gap-4 border-b border-line bg-graphite px-6 py-3 print:hidden">
+        <div className="flex items-start gap-4 border-b border-line bg-graphite px-4 py-3 sm:px-6 print:hidden">
           <ul className="flex min-w-0 flex-1 list-disc flex-col gap-0.5 pl-4 text-[11.5px] leading-relaxed text-muted">
             {notas.map((n) => (
               <li key={n}>{n}</li>
@@ -393,7 +393,7 @@ export function RelatorioView({
         {modo === "editar" ? (
           <Editor estado={estado} set={set} />
         ) : (
-          <div className="mx-auto max-w-6xl px-6 py-6 print:max-w-none print:p-0">
+          <div className="mx-auto max-w-6xl px-3 py-4 sm:px-6 sm:py-6 print:max-w-none print:p-0">
             <p className="mb-4 text-[11.5px] text-faint print:hidden">
               “Baixar PDF” abre a impressão do navegador — escolha <b>Salvar como PDF</b>,
               layout paisagem e marque <b>Gráficos de fundo</b>. Cada slide sai numa página.

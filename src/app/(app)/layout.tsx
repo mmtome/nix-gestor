@@ -1,8 +1,7 @@
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { visibleProjectIds } from "@/lib/permissions";
-import { Sidebar } from "@/components/layout/Sidebar";
-import { Topbar } from "@/components/layout/Topbar";
+import { AppShell } from "@/components/layout/AppShell";
 import { TaskDrawer } from "@/components/task/TaskDrawer";
 import { AppContextProvider } from "@/components/layout/AppContext";
 
@@ -42,17 +41,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <AppContextProvider users={users} projects={navProjects} currentUser={user}>
-      <div className="flex h-screen overflow-hidden print:block print:h-auto print:overflow-visible">
-        <div className="contents print:hidden">
-          <Sidebar projects={navProjects} unread={unread} sacPendentes={sacPendentes} ativPendentes={ativPendentes} user={user} />
-        </div>
-        <div className="flex min-w-0 flex-1 flex-col print:block">
-          <div className="contents print:hidden">
-            <Topbar projects={navProjects} users={users} />
-          </div>
-          <main className="min-h-0 flex-1 overflow-y-auto print:min-h-0 print:overflow-visible">{children}</main>
-        </div>
-      </div>
+      <AppShell
+        projects={navProjects}
+        users={users}
+        unread={unread}
+        sacPendentes={sacPendentes}
+        ativPendentes={ativPendentes}
+        user={user}
+      >
+        {children}
+      </AppShell>
       <div className="contents print:hidden">
         <TaskDrawer />
       </div>

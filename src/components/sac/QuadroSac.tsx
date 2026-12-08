@@ -180,7 +180,7 @@ export function QuadroSac({
   return (
     <div className="flex h-full flex-col">
       {/* Cabeçalho e filtros */}
-      <div className="border-b border-line px-6 pb-3 pt-5">
+      <div className="border-b border-line px-4 pb-3 pt-4 sm:px-6 sm:pt-5">
         <div className="flex flex-wrap items-center gap-3">
           <div className="min-w-0 flex-1">
             <h1 className="text-[20px] font-semibold tracking-tight">SAC</h1>
@@ -208,13 +208,13 @@ export function QuadroSac({
         <Conexao conexao={conexao} admin={admin} />
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <div className="relative">
+          <div className="relative w-full sm:w-auto">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-faint" />
             <input
               value={busca}
               onChange={(e) => digitarBusca(e.target.value)}
               placeholder="Buscar no título, legenda e respostas"
-              className="field w-[280px]! py-1.5! pl-8! text-[12.5px]!"
+              className="field w-full! py-1.5! pl-8! text-[16px]! sm:w-[280px]! sm:text-[12.5px]!"
             />
           </div>
           {TIPOS.map((tipo) => {
@@ -299,7 +299,7 @@ export function QuadroSac({
         }}
         onDragEnd={soltar}
       >
-        <div className="min-h-0 flex-1 overflow-x-auto overflow-y-hidden p-5">
+        <div className="min-h-0 flex-1 snap-x overflow-x-auto overflow-y-hidden p-3 sm:snap-none sm:p-5">
           <div className="flex h-full items-start gap-3">
             {colunas.map((c) => (
               <Coluna key={c.status} status={c.status} nome={c.nome} total={c.cards.length}>
@@ -384,7 +384,7 @@ function Coluna({
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: `col:${status}` });
   return (
-    <div className="flex h-full w-[296px] shrink-0 flex-col">
+    <div className="flex h-full w-[296px] shrink-0 snap-start scroll-ml-3 flex-col">
       <div className="mb-2 flex items-center gap-2 px-1">
         <span
           className={`h-2 w-2 rounded-full ${
@@ -519,7 +519,7 @@ function Metricas({ m }: { m: MetricasSac }) {
       <Numero rotulo={`Recebidos em ${m.dias} dias`} valor={m.recebidos.toLocaleString("pt-BR")} nota={`${m.resolvidos} resolvidos`} />
       <Numero rotulo="Até a 1ª resposta no grupo" valor={duracao(m.primeiraRespostaMin)} nota="média" />
       <Numero rotulo="Até resolver" valor={duracao(m.resolucaoMin)} nota="média" />
-      <div className="card grid grid-cols-3 gap-3 p-3">
+      <div className="card grid grid-cols-1 gap-3 p-3 sm:grid-cols-3">
         <Barras titulo="Canal" itens={m.porCanal} />
         <Barras titulo="Categoria" itens={m.porCategoria} />
         <Barras titulo="Evento" itens={m.porEvento} />

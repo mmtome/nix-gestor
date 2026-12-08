@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Home, Inbox, CheckSquare, LayoutGrid, Headset, Camera, Megaphone, Plus, Star, LogOut } from "lucide-react";
+import { Home, Inbox, CheckSquare, LayoutGrid, Headset, Camera, Megaphone, Plus, Star, LogOut, X } from "lucide-react";
 import { Wordmark } from "@/components/brand/Logo";
 import { Avatar } from "@/components/ui/Avatar";
 import { NewProjectModal } from "./NewProjectModal";
@@ -27,6 +27,7 @@ export function Sidebar({
   sacPendentes,
   ativPendentes,
   user,
+  onFechar,
 }: {
   projects: ContextProject[];
   unread: number;
@@ -35,6 +36,8 @@ export function Sidebar({
   /** Ações da Ativação aguardando aprovação. */
   ativPendentes: number;
   user: { name: string; email: string; avatarColor: string };
+  /** Fecha a gaveta (celular/tablet). */
+  onFechar?: () => void;
 }) {
   const pathname = usePathname();
   const [newProject, setNewProject] = useState(false);
@@ -42,21 +45,31 @@ export function Sidebar({
   const subAtivo = naAtivacao ? itemAtivo(pathname).href : null;
 
   return (
-    <aside className="flex w-[248px] shrink-0 flex-col border-r border-line bg-graphite">
-      <div className="px-4 py-4">
+    <aside className="flex h-dvh w-[272px] max-w-[85vw] shrink-0 flex-col border-r border-line bg-graphite lg:h-auto lg:w-[248px]">
+      <div className="flex items-center justify-between px-4 py-4">
         <Link href="/home" className="block">
           <Wordmark />
         </Link>
+        {onFechar && (
+          <button
+            type="button"
+            onClick={onFechar}
+            className="rounded p-1.5 text-muted transition hover:bg-surface hover:text-text lg:hidden"
+            aria-label="Fechar menu"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
       </div>
 
-      <nav className="shrink-0 px-2">
+      <nav className="shrink-0 px-2 max-lg:max-h-[55dvh] max-lg:overflow-y-auto">
         {NAV.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
             <div key={href}>
               <Link
                 href={href}
-                className={`mb-0.5 flex items-center gap-2.5 rounded-md px-2.5 py-[7px] text-[13px] transition ${
+                className={`mb-0.5 flex items-center gap-2.5 rounded-md px-2.5 py-2.5 text-[14px] transition lg:py-[7px] lg:text-[13px] ${
                   active
                     ? "bg-brand-soft font-medium text-text"
                     : "text-dim hover:bg-surface hover:text-text"
@@ -89,7 +102,7 @@ export function Sidebar({
                       <Link
                         key={m.href}
                         href={m.href}
-                        className={`mb-px flex items-center gap-2 rounded-md px-2 py-[5px] text-[12.5px] transition ${
+                        className={`mb-px flex items-center gap-2 rounded-md px-2 py-2 text-[13.5px] transition lg:py-[5px] lg:text-[12.5px] ${
                           ativo ? "bg-surface font-medium text-text" : "text-dim hover:bg-surface hover:text-text"
                         }`}
                       >
@@ -133,7 +146,7 @@ export function Sidebar({
             <Link
               key={p.id}
               href={`/projects/${p.id}/list`}
-              className={`mb-0.5 flex items-center gap-2.5 rounded-md px-2.5 py-[7px] text-[13px] transition ${
+              className={`mb-0.5 flex items-center gap-2.5 rounded-md px-2.5 py-2.5 text-[14px] transition lg:py-[7px] lg:text-[13px] ${
                 active ? "bg-surface font-medium text-text" : "text-dim hover:bg-surface hover:text-text"
               }`}
             >

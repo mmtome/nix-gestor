@@ -345,7 +345,7 @@ export function Editor({
   ] as const;
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-6">
+    <div className="mx-auto max-w-4xl px-4 py-5 sm:px-6 sm:py-6">
       <nav className="mb-5 flex flex-wrap gap-1 border-b border-line">
         {ABAS.map((a) => (
           <button

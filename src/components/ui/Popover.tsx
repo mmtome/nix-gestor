@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /** Dropdown ancorado, com fechamento por clique fora e Esc. */
 export function Popover({
@@ -16,6 +16,21 @@ export function Popover({
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const caixa = useRef<HTMLDivElement>(null);
+
+  // Em tela estreita, o menu não pode sair pela borda: desliza para dentro.
+  useLayoutEffect(() => {
+    const el = caixa.current;
+    if (!open || !el) return;
+    el.style.transform = "";
+    const r = el.getBoundingClientRect();
+    const margem = 8;
+    const largura = window.innerWidth;
+    let dx = 0;
+    if (r.right > largura - margem) dx = largura - margem - r.right;
+    if (r.left + dx < margem) dx = margem - r.left;
+    if (dx) el.style.transform = `translateX(${Math.round(dx)}px)`;
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -41,7 +56,8 @@ export function Popover({
       {trigger({ open, toggle: () => setOpen((v) => !v) })}
       {open && (
         <div
-          className={`card absolute z-40 mt-1 ${width} ${
+          ref={caixa}
+          className={`card absolute z-40 mt-1 ${width} max-w-[calc(100vw-1rem)] ${
             align === "right" ? "right-0" : "left-0"
           } overflow-hidden shadow-2xl animate-fade`}
         >

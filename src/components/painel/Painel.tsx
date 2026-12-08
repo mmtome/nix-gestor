@@ -277,23 +277,25 @@ function FaixaDestaques({
   const piores = ordem.length >= 5 ? ordem.slice(-2).reverse() : [];
   return (
     <Cartao titulo={titulo}>
-      <div className="grid grid-cols-5 gap-4">
-        <div className="col-span-3 grid grid-cols-3 gap-4">
-          {top.map((p) => (
-            <Miniatura key={p.id} post={p} valor={p[campo]} rotuloValor={rotuloValor} tom="alta" />
-          ))}
+      <div className="grid gap-4 sm:grid-cols-5 print:grid-cols-5">
+        <div className="flex flex-col sm:col-span-3 print:col-span-3">
+          <div className="grid flex-1 grid-cols-3 gap-2 sm:gap-4 print:gap-4">
+            {top.map((p) => (
+              <Miniatura key={p.id} post={p} valor={p[campo]} rotuloValor={rotuloValor} tom="alta" />
+            ))}
+          </div>
+          <span className="mt-3 text-[11px] uppercase tracking-[0.12em] text-faint">Mais fortes</span>
         </div>
-        <div className="col-span-2 grid grid-cols-2 gap-4 border-l border-line pl-4">
-          {piores.length ? (
-            piores.map((p) => <Miniatura key={p.id} post={p} valor={p[campo]} rotuloValor={rotuloValor} tom="baixa" />)
-          ) : (
-            <p className="col-span-2 self-center text-[12px] text-muted">Os menos fortes aparecem a partir de 5 posts no período.</p>
-          )}
+        <div className="flex flex-col border-t border-line pt-4 sm:col-span-2 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0 print:col-span-2 print:border-l print:border-t-0 print:pl-4 print:pt-0">
+          <div className="grid flex-1 grid-cols-2 gap-2 sm:gap-4 print:gap-4">
+            {piores.length ? (
+              piores.map((p) => <Miniatura key={p.id} post={p} valor={p[campo]} rotuloValor={rotuloValor} tom="baixa" />)
+            ) : (
+              <p className="col-span-2 self-center text-[12px] text-muted">Os menos fortes aparecem a partir de 5 posts no período.</p>
+            )}
+          </div>
+          <span className="mt-3 text-[11px] uppercase tracking-[0.12em] text-faint">Menos fortes</span>
         </div>
-      </div>
-      <div className="mt-3 grid grid-cols-5 gap-4 text-[11px] uppercase tracking-[0.12em] text-faint">
-        <span className="col-span-3">Mais fortes</span>
-        <span className="col-span-2 pl-4">Menos fortes</span>
       </div>
     </Cartao>
   );
@@ -472,7 +474,7 @@ export function Painel({ d, projeto }: { d: DadosPainel; projeto: string }) {
     <article className="folha-painel">
       {/* ------------------------------------------------------------ capa */}
       <header
-        className="evitar-quebra relative overflow-hidden rounded-2xl border border-line px-8 py-7"
+        className="evitar-quebra relative overflow-hidden rounded-2xl border border-line px-5 py-6 sm:px-8 sm:py-7 print:px-8 print:py-7"
         style={{ background: "radial-gradient(130% 160% at 0% 0%, #5c1783 0%, #2a1235 42%, #1e1725 100%)" }}
       >
         <div className="pointer-events-none absolute -right-10 -top-16 opacity-[0.07]">

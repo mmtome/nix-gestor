@@ -71,7 +71,7 @@ export function ViewToolbar({
     (filters.tagIds?.length ?? 0);
 
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-line px-5 py-2">
+    <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-line px-3 py-2 sm:px-5">
       {onAddTask && (
         <button className="btn-ghost py-1 text-[12px]" onClick={onAddTask}>
           <Plus className="h-3.5 w-3.5" />

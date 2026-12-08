@@ -45,7 +45,7 @@ export default async function HomePage() {
   ];
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-8">
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
       <div className="mb-7 flex items-start gap-4">
         <Symbol className="mt-1 h-8 w-8 shrink-0 text-accent" />
         <div>

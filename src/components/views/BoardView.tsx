@@ -160,7 +160,7 @@ export function BoardView({
         }
         onDragEnd={onDragEnd}
       >
-        <div className="min-h-0 flex-1 overflow-x-auto overflow-y-hidden p-5">
+        <div className="min-h-0 flex-1 snap-x overflow-x-auto overflow-y-hidden p-3 sm:snap-none sm:p-5">
           <div className="flex h-full items-start gap-3">
             {columns.map((c) => (
               <Column
@@ -265,7 +265,7 @@ function Column({
   const [editing, setEditing] = useState(false);
 
   return (
-    <div className="flex h-full w-[276px] shrink-0 flex-col">
+    <div className="flex h-full w-[276px] shrink-0 snap-start scroll-ml-3 flex-col">
       <div className="mb-2 flex items-center gap-2 px-1">
         {editing ? (
           <input

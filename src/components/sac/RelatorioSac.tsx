@@ -93,7 +93,7 @@ export function RelatorioSac({
   return (
     <div className="print:bg-white">
       {/* Barra de controles (some no PDF) */}
-      <div className="sticky top-0 z-10 border-b border-line bg-ink/95 px-6 py-3 backdrop-blur print:hidden">
+      <div className="sticky top-0 z-10 border-b border-line bg-ink/95 px-4 py-3 sm:px-6 backdrop-blur print:hidden">
         <div className="flex flex-wrap items-center gap-2">
           <Link href="/sac" className="mr-2 inline-flex items-center gap-1 text-[12px] text-faint transition hover:text-text">
             <ArrowLeft className="h-3.5 w-3.5" /> Quadro
@@ -165,8 +165,8 @@ export function RelatorioSac({
       </div>
 
       {/* Folha */}
-      <div className="px-6 py-6 print:p-0">
-        <article className="folha-sac mx-auto max-w-[920px] rounded-lg bg-white px-10 py-9 text-[13px] leading-relaxed text-[#1d1724] shadow-2xl">
+      <div className="px-2 py-4 sm:px-6 sm:py-6 print:p-0">
+        <article className="folha-sac mx-auto max-w-[920px] rounded-lg bg-white px-4 py-6 sm:px-10 sm:py-9 print:px-10 print:py-9 text-[13px] leading-relaxed text-[#1d1724] shadow-2xl">
           <header className="flex items-start justify-between gap-6 border-b border-[#e7e2eb] pb-5">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#8013A8]">NIX · SAC</p>

@@ -16,7 +16,7 @@ export default async function SearchPage({
 
   if (!term) {
     return (
-      <div className="mx-auto max-w-4xl px-6 py-6">
+      <div className="mx-auto max-w-4xl px-4 py-5 sm:px-6 sm:py-6">
         <h1 className="text-[20px] font-semibold tracking-tight">Busca</h1>
         <p className="mt-1 text-[13px] text-muted">
           Digite algo na barra de busca ou pressione <kbd className="rounded border border-line px-1">/</kbd>.
@@ -50,7 +50,7 @@ export default async function SearchPage({
   ]);
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-6">
+    <div className="mx-auto max-w-4xl px-4 py-5 sm:px-6 sm:py-6">
       <h1 className="text-[20px] font-semibold tracking-tight">
         Resultados para <span className="text-accent">{term}</span>
       </h1>

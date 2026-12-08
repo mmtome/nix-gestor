@@ -22,7 +22,7 @@ export default async function MyTasksPage({
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-6">
+    <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6 sm:py-6">
       <div className="mb-5 flex items-center justify-between">
         <div>
           <h1 className="text-[20px] font-semibold tracking-tight">Minhas tarefas</h1>

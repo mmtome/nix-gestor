@@ -42,7 +42,7 @@ export default async function AsanaPage({
 
   if (!conectado) {
     return (
-      <div className="h-full overflow-y-auto px-6 py-6">
+      <div className="h-full overflow-y-auto px-4 py-5 sm:px-6 sm:py-6">
         <ConectarAsana admin={admin} />
       </div>
     );
@@ -50,7 +50,7 @@ export default async function AsanaPage({
 
   if (!vinculos.length) {
     return (
-      <div className="h-full overflow-y-auto px-6 py-6">
+      <div className="h-full overflow-y-auto px-4 py-5 sm:px-6 sm:py-6">
         <div className="card mx-auto mt-6 max-w-2xl p-7">
           <div className="flex items-center gap-2">
             <BarChart3 className="h-5 w-5 text-accent" />
